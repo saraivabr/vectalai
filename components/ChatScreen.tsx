@@ -71,7 +71,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       });
 
       if (matchingItems.length === 0) {
-        return `No ${itemType}s found containing "${searchTerm}". Please check the spelling or try a different search term.`;
+        return `Nenhum(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} encontrado(a) contendo "${searchTerm}". Verifique a ortografia ou tente um termo diferente.`;
       }
 
       if (matchingItems.length === 1) {
@@ -79,7 +79,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         const content = itemType === 'task' ? (item as any).title : 
                        itemType === 'project' ? (item as any).name : 
                        (item as any).content;
-        return `I found one ${itemType} matching "${searchTerm}": "${content}". What would you like to change?\n\nOptions:\n- Content/Title: "update ${itemType} ${searchTerm} to [new content]"\n- Fix spelling: "update ${itemType} ${searchTerm} to [corrected spelling]"\n- Add details: "update ${itemType} ${searchTerm} to [enhanced content]"`;
+        return `Encontrei um(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} correspondente a "${searchTerm}": "${content}". O que você gostaria de alterar?\n\nOpções:\n- Conteúdo/Título: "update ${itemType} ${searchTerm} to [novo conteúdo]"\n- Corrigir ortografia: "update ${itemType} ${searchTerm} to [ortografia corrigida]"\n- Adicionar detalhes: "update ${itemType} ${searchTerm} to [conteúdo expandido]"`;
       }
 
       const itemList = matchingItems.map((item: any) => {
@@ -89,7 +89,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         return `- "${content}"`;
       }).join('\n');
 
-      return `I found ${matchingItems.length} ${itemType}s containing "${searchTerm}":\n${itemList}\n\nPlease be more specific about which ${itemType} you want to update. You can:\n- Use more of the ${itemType} name/content\n- Use the exact ${itemType} name\n- Or specify which one by number`;
+      return `Encontrei ${matchingItems.length} ${itemType === 'task' ? 'tarefas' : itemType === 'project' ? 'projetos' : itemType === 'note' ? 'notas' : 'ideias'} contendo "${searchTerm}":\n${itemList}\n\nSeja mais específico sobre qual ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} você quer atualizar. Você pode:\n- Usar mais do nome/conteúdo\n- Usar o nome exato\n- Ou especificar pelo número`;
     };
 
     // Helper function to check for spelling mistakes
@@ -115,13 +115,13 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         // If search term is a substring of content or vice versa with small differences
         if (contentLower.includes(searchLower) || searchLower.includes(contentLower)) {
           if (contentLower !== searchLower) {
-            spellingSuggestions.push(`Did you mean "${content}"?`);
+            spellingSuggestions.push(`Você quis dizer "${content}"?`);
           }
         }
       });
 
       if (spellingSuggestions.length > 0) {
-        return `\n\nPossible spelling corrections:\n${spellingSuggestions.slice(0, 3).join('\n')}`;
+        return `\n\nPossíveis correções de ortografia:\n${spellingSuggestions.slice(0, 3).join('\n')}`;
       }
       
       return '';
@@ -134,17 +134,17 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (taskContent) {
         const newTask: Task = { id: Date.now().toString(), title: taskContent, completed: false, createdAt: new Date().toISOString() };
         await addTask(newTask);
-        agentResponse = `Task "${taskContent}" created successfully.`;
+        agentResponse = `Tarefa "${taskContent}" criada com sucesso.`;
       } else {
-        agentResponse = 'Please provide content for the task.';
+        agentResponse = 'Por favor, forneça o conteúdo da tarefa.';
         console.log('No task content provided');
       }
     } else if (lowerCommand.startsWith('list tasks')) {
       const tasks = await getTasks();
       if (tasks.length > 0) {
-        agentResponse = 'Your tasks:\n' + tasks.map((t: any) => `- ${t.title} [${t.completed ? 'Completed' : 'Pending'}]`).join('\n');
+        agentResponse = 'Suas tarefas:\n' + tasks.map((t: any) => `- ${t.title} [${t.completed ? 'Concluída' : 'Pendente'}]`).join('\n');
       } else {
-        agentResponse = 'You have no tasks.';
+        agentResponse = 'Você não tem tarefas.';
       }
   } else if (lowerCommand.startsWith('update task')) {
       const updateContent = command.substring('update task'.length).trim();
@@ -158,9 +158,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         if (taskIndex !== -1) {
     const oldTitle = (tasks[taskIndex] as Task).title;
     await updateTask(tasks[taskIndex].id, { title: newContent });
-    agentResponse = `Task "${oldTitle}" updated to "${newContent}".`;
+    agentResponse = `Tarefa "${oldTitle}" atualizada para "${newContent}".`;
         } else {
-          agentResponse = `Task containing "${searchString}" not found.`;
+          agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
         }
       } else {
         const searchTerm = updateContent.trim();
@@ -168,7 +168,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           agentResponse = await generateClarificationMessage('task', searchTerm);
           agentResponse += await checkForSpellingMistakes('task', searchTerm);
         } else {
-          agentResponse = 'Please specify which task you want to update. For example:\n- "update task [task name] to [new content]"\n- "update task [partial name] to [new content]"';
+          agentResponse = 'Por favor, especifique qual tarefa você quer atualizar. Por exemplo:\n- "update task [nome da tarefa] to [novo conteúdo]"\n- "update task [nome parcial] to [novo conteúdo]"';
         }
       }
   } else if (lowerCommand.startsWith('toggle task complete')) {
@@ -178,9 +178,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (taskIndex !== -1) {
   const taskTitle = (tasks[taskIndex] as Task).title;
   await updateTask(tasks[taskIndex].id, { completed: !(tasks[taskIndex] as Task).completed });
-  agentResponse = `Task "${taskTitle}" marked as ${!(tasks[taskIndex] as Task).completed ? 'completed' : 'pending'}.`;
+  agentResponse = `Tarefa "${taskTitle}" marcada como ${!(tasks[taskIndex] as Task).completed ? 'concluída' : 'pendente'}.`;
       } else {
-        agentResponse = `Task containing "${searchString}" not found.`;
+        agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
       }
   } else if (lowerCommand.startsWith('delete task')) {
       const searchString = command.substring('delete task'.length).trim();
@@ -189,9 +189,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (taskIndexToDelete !== -1) {
   const deletedTaskTitle = (tasks[taskIndexToDelete] as Task).title;
   await deleteTask(tasks[taskIndexToDelete].id);
-  agentResponse = `Task "${deletedTaskTitle}" deleted successfully.`;
+  agentResponse = `Tarefa "${deletedTaskTitle}" excluída com sucesso.`;
       } else {
-        agentResponse = `Task containing "${searchString}" not found.`;
+        agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
       }
   } else if (lowerCommand.startsWith('create project')) {
       console.log('Creating project with command:', command);
@@ -200,17 +200,17 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (projectName) {
         const newProject: Project = { id: Date.now().toString(), name: projectName, description: '', createdAt: new Date().toISOString() };
         await addProject(newProject);
-        agentResponse = `Project "${projectName}" created successfully.`;
+        agentResponse = `Projeto "${projectName}" criado com sucesso.`;
       } else {
-        agentResponse = 'Please provide a name for the project.';
+        agentResponse = 'Por favor, forneça um nome para o projeto.';
         console.log('No project name provided');
       }
     } else if (lowerCommand.startsWith('list projects')) {
       const projects = await getProjects();
       if (projects.length > 0) {
-        agentResponse = 'Your projects:\n' + projects.map((p: any) => `- ${p.name} - ${p.description || 'No description'}`).join('\n');
+        agentResponse = 'Seus projetos:\n' + projects.map((p: any) => `- ${p.name} - ${p.description || 'Sem descrição'}`).join('\n');
       } else {
-        agentResponse = 'You have no projects.';
+        agentResponse = 'Você não tem projetos.';
       }
   } else if (lowerCommand.startsWith('update project')) {
       const updateContent = command.substring('update project'.length).trim();
@@ -224,9 +224,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         if (projectIndex !== -1) {
     const oldName = (projects[projectIndex] as Project).name;
     await updateProject(projects[projectIndex].id, { name: newName });
-    agentResponse = `Project "${oldName}" updated to "${newName}".`;
+    agentResponse = `Projeto "${oldName}" atualizado para "${newName}".`;
         } else {
-          agentResponse = `Project containing "${searchString}" not found.`
+          agentResponse = `Projeto contendo "${searchString}" não encontrado.`
         }
       } else {
         const searchTerm = updateContent.trim();
@@ -234,7 +234,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           agentResponse = await generateClarificationMessage('project', searchTerm);
           agentResponse += await checkForSpellingMistakes('project', searchTerm);
         } else {
-          agentResponse = 'Please specify which project you want to update. For example:\n- "update project [project name] to [new name]"\n- "update project [partial name] to [new name]"';
+          agentResponse = 'Por favor, especifique qual projeto você quer atualizar. Por exemplo:\n- "update project [nome do projeto] to [novo nome]"\n- "update project [nome parcial] to [novo nome]"';
         }
       }
   } else if (lowerCommand.startsWith('delete project')) {
@@ -244,9 +244,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (projectIndexToDelete !== -1) {
   const deletedProjectName = (projects[projectIndexToDelete] as Project).name;
   await deleteProject(projects[projectIndexToDelete].id);
-  agentResponse = `Project "${deletedProjectName}" deleted successfully.`;
+  agentResponse = `Projeto "${deletedProjectName}" excluído com sucesso.`;
       } else {
-        agentResponse = `Project containing "${searchString}" not found.`;
+        agentResponse = `Projeto contendo "${searchString}" não encontrado.`;
       }
   } else if (lowerCommand.startsWith('create note')) {
       console.log('Creating note with command:', command);
@@ -255,17 +255,17 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (noteContent) {
         const newNote: Note = { id: Date.now().toString(), content: noteContent, createdAt: new Date().toISOString() };
         await addNote(newNote);
-        agentResponse = `Note "${noteContent}" created successfully.`;
+        agentResponse = `Nota "${noteContent}" criada com sucesso.`;
       } else {
-        agentResponse = 'Please provide content for the note.';
+        agentResponse = 'Por favor, forneça o conteúdo da nota.';
         console.log('No note content provided');
       }
     } else if (lowerCommand.startsWith('list notes')) {
       const notes = await getNotes();
       if (notes.length > 0) {
-        agentResponse = 'Your notes:\n' + notes.map((n: any) => `- ${n.content}`).join('\n');
+        agentResponse = 'Suas notas:\n' + notes.map((n: any) => `- ${n.content}`).join('\n');
       } else {
-        agentResponse = 'You have no notes.';
+        agentResponse = 'Você não tem notas.';
       }
   } else if (lowerCommand.startsWith('update note')) {
       const updateContent = command.substring('update note'.length).trim();
@@ -279,9 +279,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         if (noteIndex !== -1) {
     const oldContent = (notes[noteIndex] as Note).content;
     await updateNote(notes[noteIndex].id, { content: newContent });
-    agentResponse = `Note "${oldContent}" updated to "${newContent}".`;
+    agentResponse = `Nota "${oldContent}" atualizada para "${newContent}".`;
         } else {
-          agentResponse = `Note containing "${searchString}" not found.`;
+          agentResponse = `Nota contendo "${searchString}" não encontrada.`;
         }
       } else {
         const searchTerm = updateContent.trim();
@@ -289,7 +289,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           agentResponse = await generateClarificationMessage('note', searchTerm);
           agentResponse += await checkForSpellingMistakes('note', searchTerm);
         } else {
-          agentResponse = 'Please specify which note you want to update. For example:\n- "update note [note content] to [new content]"\n- "update note [partial content] to [new content]"';
+          agentResponse = 'Por favor, especifique qual nota você quer atualizar. Por exemplo:\n- "update note [conteúdo da nota] to [novo conteúdo]"\n- "update note [conteúdo parcial] to [novo conteúdo]"';
         }
       }
   } else if (lowerCommand.startsWith('delete note')) {
@@ -299,9 +299,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (noteIndexToDelete !== -1) {
   const deletedNoteContent = (notes[noteIndexToDelete] as Note).content;
   await deleteNote(notes[noteIndexToDelete].id);
-  agentResponse = `Note "${deletedNoteContent}" deleted successfully.`;
+  agentResponse = `Nota "${deletedNoteContent}" excluída com sucesso.`;
       } else {
-        agentResponse = `Note containing "${searchString}" not found.`;
+        agentResponse = `Nota contendo "${searchString}" não encontrada.`;
       }
   } else if (lowerCommand.startsWith('create idea')) {
       console.log('Creating idea with command:', command);
@@ -310,17 +310,17 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (ideaContent) {
         const newIdea: Idea = { id: Date.now().toString(), content: ideaContent, createdAt: new Date().toISOString() };
         await addIdea(newIdea);
-        agentResponse = `Idea "${ideaContent}" created successfully.`;
+        agentResponse = `Ideia "${ideaContent}" criada com sucesso.`;
       } else {
-        agentResponse = 'Please provide content for the idea.';
+        agentResponse = 'Por favor, forneça o conteúdo da ideia.';
         console.log('No idea content provided');
       }
     } else if (lowerCommand.startsWith('list ideas')) {
       const ideas = await getIdeas();
       if (ideas.length > 0) {
-        agentResponse = 'Your ideas:\n' + ideas.map((i: any) => `- ${i.content}`).join('\n');
+        agentResponse = 'Suas ideias:\n' + ideas.map((i: any) => `- ${i.content}`).join('\n');
       } else {
-        agentResponse = 'You have no ideas.';
+        agentResponse = 'Você não tem ideias.';
       }
   } else if (lowerCommand.startsWith('update idea')) {
       const updateContent = command.substring('update idea'.length).trim();
@@ -334,9 +334,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         if (ideaIndex !== -1) {
     const oldContent = (ideas[ideaIndex] as Idea).content;
     await updateIdea(ideas[ideaIndex].id, { content: newContent });
-    agentResponse = `Idea "${oldContent}" updated to "${newContent}".`;
+    agentResponse = `Ideia "${oldContent}" atualizada para "${newContent}".`;
         } else {
-          agentResponse = `Idea containing "${searchString}" not found.`;
+          agentResponse = `Ideia contendo "${searchString}" não encontrada.`;
         }
       } else {
         const searchTerm = updateContent.trim();
@@ -344,7 +344,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           agentResponse = await generateClarificationMessage('idea', searchTerm);
           agentResponse += await checkForSpellingMistakes('idea', searchTerm);
         } else {
-          agentResponse = 'Please specify which idea you want to update. For example:\n- "update idea [idea content] to [new content]"\n- "update idea [partial content] to [new content]"';
+          agentResponse = 'Por favor, especifique qual ideia você quer atualizar. Por exemplo:\n- "update idea [conteúdo da ideia] to [novo conteúdo]"\n- "update idea [conteúdo parcial] to [novo conteúdo]"';
         }
       }
   } else if (lowerCommand.startsWith('delete idea')) {
@@ -354,12 +354,12 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       if (ideaIndexToDelete !== -1) {
   const deletedIdeaContent = (ideas[ideaIndexToDelete] as Idea).content;
   await deleteIdea(ideas[ideaIndexToDelete].id);
-  agentResponse = `Idea "${deletedIdeaContent}" deleted successfully.`;
+  agentResponse = `Ideia "${deletedIdeaContent}" excluída com sucesso.`;
       } else {
-        agentResponse = `Idea containing "${searchString}" not found.`;
+        agentResponse = `Ideia contendo "${searchString}" não encontrada.`;
       }
     } else {
-      agentResponse = 'Available commands:\n\nTasks:\n- create task [task name]\n- list tasks\n- update task [old content] to [new content]\n- toggle task complete [task name]\n- delete task [task name]\n\nProjects:\n- create project [project name]\n- list projects\n- update project [old name] to [new name]\n- delete project [project name]\n\nNotes:\n- create note [note content]\n- list notes\n- update note [old content] to [new content]\n- delete note [note content]\n\nIdeas:\n- create idea [idea content]\n- list ideas\n- update idea [old content] to [new content]\n- delete idea [idea content]';
+      agentResponse = 'Comandos disponíveis:\n\nTarefas:\n- create task [nome da tarefa]\n- list tasks\n- update task [conteúdo antigo] to [novo conteúdo]\n- toggle task complete [nome da tarefa]\n- delete task [nome da tarefa]\n\nProjetos:\n- create project [nome do projeto]\n- list projects\n- update project [nome antigo] to [novo nome]\n- delete project [nome do projeto]\n\nNotas:\n- create note [conteúdo da nota]\n- list notes\n- update note [conteúdo antigo] to [novo conteúdo]\n- delete note [conteúdo da nota]\n\nIdeias:\n- create idea [conteúdo da ideia]\n- list ideas\n- update idea [conteúdo antigo] to [novo conteúdo]\n- delete idea [conteúdo da ideia]';
     }
 
   triggerRefresh(); // Trigger a refresh to update UI for lists
@@ -399,7 +399,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         assistantResponseContent = response;
       } catch (error) {
         console.error('Error sending message to Gemini API:', error);
-        assistantResponseContent = 'Sorry, I could not get a response from the AI.';
+        assistantResponseContent = 'Desculpe, não consegui obter uma resposta da IA.';
       }
     }
 
@@ -438,7 +438,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
           </div>
-          <span className="text-sm font-medium text-white">User</span>
+          <span className="text-sm font-medium text-white">Usuário</span>
         </div>
         {/* <button // Disabled auth
           onClick={handleLogout}
@@ -458,9 +458,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
             </div>
             <p className="text-xl text-white mb-8">Como posso ajudar?</p>
             <div className="flex flex-col space-y-4">
-              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('help me with the vbn task')}>help me with the vbn task</Button>
-              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('let\'s work on the cvbn task')}>let's work on the cvbn task</Button>
-              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('research next steps for fghj task')}>research next steps for fghj task</Button>
+              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('me ajude com a tarefa vbn')}>me ajude com a tarefa vbn</Button>
+              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('vamos trabalhar na tarefa cvbn')}>vamos trabalhar na tarefa cvbn</Button>
+              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('pesquise os próximos passos para a tarefa fghj')}>pesquise os próximos passos para a tarefa fghj</Button>
             </div>
           </div>
         ) : (
@@ -485,7 +485,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
                   <button
                     onClick={() => copyToClipboard(message.content)}
                     className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#222]"
-                    title="Copy to Clipboard"
+                    title="Copiar"
                   >
                     <svg className="w-4 h-4 text-gray-400 hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" strokeWidth="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/></svg>
                   </button>
@@ -577,7 +577,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           <button
             onClick={() => setCurrentMode('deep-research')}
             className="p-2 rounded-full hover:bg-white/20 text-gray-400 hover:text-white transition"
-            title="Ultra Search (Deep Research)"
+            title="Pesquisa Profunda"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           </button>

@@ -40,7 +40,7 @@ function AppContent({ Component, pageProps, router }: AppProps) {
   }, []);
 
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen text-white text-xl">Loading...</div>;
+    return <div className="flex items-center justify-center min-h-screen text-white text-xl">Carregando...</div>;
   }
 
 

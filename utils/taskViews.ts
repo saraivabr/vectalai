@@ -9,7 +9,7 @@ export function getTaskListView(tasks: Task[]): Task[] {
 export function getTaskCalendarView(tasks: Task[]): Record<string, Task[]> {
   // Group tasks by dueDate (stub)
   return tasks.reduce<Record<string, Task[]>>((acc, t) => {
-    const date = t.dueDate || 'No Due Date';
+    const date = t.dueDate || 'Sem Data';
     acc[date] = acc[date] || [];
     acc[date].push(t);
     return acc;

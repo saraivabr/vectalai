@@ -178,11 +178,11 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
           onProjectUpdated();
           onClose();
         } catch (err: any) {
-          alert('Failed to update project. It may not exist in Firestore.');
+          alert('Falha ao atualizar projeto. Pode não existir no Firestore.');
           // Optionally, refresh local state from Firestore here
         }
       } else {
-        alert('Project does not exist. Cannot update.');
+        alert('Projeto não existe. Não é possível atualizar.');
       }
     })();
   };
@@ -276,7 +276,7 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
         <Button
           variant="ghost"
           onClick={() => {
-            const confirmDelete = window.confirm(`Are you sure you want to delete project "${project.name}"?`);
+            const confirmDelete = window.confirm(`Tem certeza que deseja excluir o projeto "${project.name}"?`);
             if (confirmDelete) {
               (async () => {
                 console.log('Deleting project with id:', project.id);
@@ -286,10 +286,10 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
                     onProjectUpdated();
                     onClose();
                   } catch (err) {
-                    alert('Failed to delete project. Please check Firestore rules and console for errors.');
+                    alert('Falha ao excluir projeto. Verifique as regras do Firestore.');
                   }
                 } else {
-                  alert('Project ID is missing or invalid. Cannot delete.');
+                  alert('ID do projeto inválido. Não é possível excluir.');
                 }
               })();
             }
@@ -396,7 +396,10 @@ const ProjectsList: React.FC = () => {
                   </Button>
                 </div>
                 {project.description && <p className="text-gray-300 text-sm mb-2">{project.description}</p>}
-                {project.context && <p className="text-gray-400 text-xs italic mb-2">Context: {project.context}</p>}\n                <div className="flex items-center text-gray-500 text-xs">\n                  Created: {new Date(project.createdAt).toLocaleDateString()}\n                </div>
+                {project.context && <p className="text-gray-400 text-xs italic mb-2">Contexto: {project.context}</p>}
+                <div className="flex items-center text-gray-500 text-xs">
+                  Criado: {new Date(project.createdAt).toLocaleDateString('pt-BR')}
+                </div>
               </Card>
             ))}
           </div>

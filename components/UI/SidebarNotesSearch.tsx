@@ -38,16 +38,16 @@ const SidebarNotesSearch = () => {
           value={query}
           onChange={e => { setQuery(e.target.value); setShowDropdown(true); }}
           onFocus={() => setShowDropdown(true)}
-          placeholder="Search notes..."
+          placeholder="Buscar notas..."
           className="bg-transparent outline-none text-sm text-white flex-1 py-1"
         />
       </div>
       {showDropdown && (
         <div className="absolute left-0 right-0 mt-1 bg-[#232323] border border-[#333] rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
           {query.trim() === '' ? (
-            <div className="p-4 text-center text-gray-500 text-sm">Start typing to search.</div>
+            <div className="p-4 text-center text-gray-500 text-sm">Digite para buscar.</div>
           ) : results.length === 0 ? (
-            <div className="p-4 text-center text-gray-500 text-sm">No results found.</div>
+            <div className="p-4 text-center text-gray-500 text-sm">Nenhum resultado encontrado.</div>
           ) : (
             <ul>
               {results.map((note, idx) => (

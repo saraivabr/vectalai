@@ -40,7 +40,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
 
   const handleCreate = async () => {
     if (!title.trim()) {
-      alert('Task title is required');
+      alert('Título da tarefa é obrigatório');
       return;
     }
     const validImportance = ['Min', 'Low', 'Med', 'High', 'Max'];
@@ -65,7 +65,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
       onTaskCreated();
       onClose();
     } catch (e) {
-      alert('Failed to create task.');
+      alert('Falha ao criar tarefa.');
     }
   };
 
@@ -90,7 +90,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
           <button
             onClick={handleCreate}
             className="ml-2 flex items-center justify-center w-8 h-8 rounded-full bg-white text-[#18181B] hover:bg-gray-200 focus:outline-none"
-            title="Add Task"
+            title="Adicionar Tarefa"
           >
             <Plus size={20} />
           </button>
@@ -234,7 +234,7 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
     if (exists) {
       await updateTask(updatedTask.id, updatedTask);
     } else {
-      alert('Task does not exist. Cannot update.');
+      alert('Tarefa não existe. Não é possível atualizar.');
     }
     onTaskUpdated();
     onClose();
@@ -399,13 +399,13 @@ const TasksList: React.FC = () => {
       try {
         await updateTask(id, { completed: !task.completed });
       } catch (err: any) {
-        alert('Failed to update task. It may not exist in Firestore.');
+        alert('Falha ao atualizar tarefa. Pode não existir no Firestore.');
         // Optionally, refresh local state from Firestore
         const refreshedTasks = await getTasks();
         // If you have setTasksState, update it here
       }
     } else {
-      alert('Task does not exist in Firestore. Cannot update.');
+      alert('Tarefa não existe no Firestore. Não é possível atualizar.');
     }
     triggerRefresh();
   };
@@ -439,7 +439,7 @@ const TasksList: React.FC = () => {
           <button
             onClick={() => setShowCreationCard(true)}
             className="p-0 m-0 bg-transparent hover:bg-gray-200 text-[#18181B] focus:outline-none border-none shadow-none"
-            aria-label="Add Task"
+            aria-label="Adicionar Tarefa"
             style={{ borderRadius: 0 }}
           >
             <Plus size={26} />
@@ -460,13 +460,13 @@ const TasksList: React.FC = () => {
       {/* Task Controls: View Switcher + AI Auto-Assign */}
   <div className="flex items-center justify-center mx-auto py-2 px-6 bg-[#191919] border-b border-[#232323] w-full" style={{minHeight:'56px'}}>
     <div className="flex items-center space-x-2">
-      <button className={`p-2 rounded-lg transition ${view === 'list' ? 'bg-white text-[#18181B]' : 'bg-[#232323] text-[#9A9A9A] hover:bg-[#232323] hover:text-white'}`} onClick={() => setView('list')} title="List View">
+      <button className={`p-2 rounded-lg transition ${view === 'list' ? 'bg-white text-[#18181B]' : 'bg-[#232323] text-[#9A9A9A] hover:bg-[#232323] hover:text-white'}`} onClick={() => setView('list')} title="Visualização em Lista">
         <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="2" rx="1"/><rect x="4" y="11" width="16" height="2" rx="1"/><rect x="4" y="16" width="16" height="2" rx="1"/></svg>
       </button>
-      <button className={`p-2 rounded-lg transition ${view === 'kanban' ? 'bg-white text-[#18181B]' : 'bg-[#232323] text-[#9A9A9A] hover:bg-[#232323] hover:text-white'}`} onClick={() => setView('kanban')} title="Kanban View">
+      <button className={`p-2 rounded-lg transition ${view === 'kanban' ? 'bg-white text-[#18181B]' : 'bg-[#232323] text-[#9A9A9A] hover:bg-[#232323] hover:text-white'}`} onClick={() => setView('kanban')} title="Visualização Kanban">
         <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>
       </button>
-      <button className={`p-2 rounded-lg transition ${view === 'calendar' ? 'bg-white text-[#18181B]' : 'bg-[#232323] text-[#9A9A9A] hover:bg-[#232323] hover:text-white'}`} onClick={() => setView('calendar')} title="Calendar View">
+      <button className={`p-2 rounded-lg transition ${view === 'calendar' ? 'bg-white text-[#18181B]' : 'bg-[#232323] text-[#9A9A9A] hover:bg-[#232323] hover:text-white'}`} onClick={() => setView('calendar')} title="Visualização Calendário">
         <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M16 2v4M8 2v4"/><path d="M3 10h18"/></svg>
       </button>
     </div>

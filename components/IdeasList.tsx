@@ -72,7 +72,7 @@ const IdeaEditCard: React.FC<IdeaEditCardProps> = ({ onClose, onIdeaUpdated, ide
       onIdeaUpdated();
       onClose();
     } else {
-      alert('Idea does not exist or has no ID. Cannot update.');
+      alert('Ideia não existe ou não tem ID. Não é possível atualizar.');
     }
   };
 
@@ -96,7 +96,7 @@ const IdeaEditCard: React.FC<IdeaEditCardProps> = ({ onClose, onIdeaUpdated, ide
         <Button
           variant="ghost"
           onClick={async () => {
-            const confirmDelete = window.confirm(`Are you sure you want to delete this idea?`);
+            const confirmDelete = window.confirm(`Tem certeza que deseja excluir esta ideia?`);
             if (confirmDelete && idea.id) {
               await deleteIdea(idea.id);
               onIdeaUpdated();
@@ -152,7 +152,7 @@ const IdeasList: React.FC = () => {
   };
 
   const handleDeleteIdea = async (id: string) => {
-    const confirmDelete = window.confirm(`Are you sure you want to delete this idea?`);
+    const confirmDelete = window.confirm(`Tem certeza que deseja excluir esta ideia?`);
     if (confirmDelete) {
   await deleteIdea(id);
   const refreshedIdeas = await getIdeas();
@@ -177,7 +177,7 @@ const IdeasList: React.FC = () => {
 
   const handleCopyIdea = (content: string) => {
     navigator.clipboard.writeText(content);
-    alert('Idea copied to clipboard!');
+    alert('Ideia copiada!');
   };
 
   return (
@@ -242,7 +242,7 @@ const IdeasList: React.FC = () => {
                     const updatedIdeas = await getIdeas();
                     setIdeasState((updatedIdeas as Idea[]).filter(i => i.id && i.content && i.createdAt));
                     triggerRefresh();
-                  }} className="text-blue-400 hover:text-blue-600 p-1" title="Convert to Note">
+                  }} className="text-blue-400 hover:text-blue-600 p-1" title="Converter para Nota">
                     <FileText className="w-4 h-4" />
                   </Button>
                   {/* Convert to Project */}
@@ -253,19 +253,19 @@ const IdeasList: React.FC = () => {
                         name: idea.content,
                         description: '',
                         createdAt: new Date().toISOString(),
-                        context: 'Converted from idea',
+                        context: 'Convertido de ideia',
                         excludeUserContext: false,
                         color: '#007bff',
                       });
-                      alert('Project created successfully!');
+                      alert('Projeto criado com sucesso!');
                     } catch (err) {
-                      alert('Error creating project.');
+                      alert('Erro ao criar projeto.');
                     }
                     if (idea.id) await deleteIdea(idea.id);
                     const updatedIdeas = await getIdeas();
                     setIdeasState((updatedIdeas as Idea[]).filter(i => i.id && i.content && i.createdAt));
                     triggerRefresh();
-                  }} className="text-green-400 hover:text-green-600 p-1" title="Convert to Project">
+                  }} className="text-green-400 hover:text-green-600 p-1" title="Converter para Projeto">
                     <FolderPlus className="w-4 h-4" />
                   </Button>
                   {/* Create (generic) */}
@@ -276,7 +276,7 @@ const IdeasList: React.FC = () => {
                     const updatedIdeas = await getIdeas();
                     setIdeasState((updatedIdeas as Idea[]).filter(i => i.id && i.content && i.createdAt));
                     triggerRefresh();
-                  }} className="text-purple-400 hover:text-purple-600 p-1" title="Create">
+                  }} className="text-purple-400 hover:text-purple-600 p-1" title="Criar">
                     <PlusCircle className="w-4 h-4" />
                   </Button>
                   {/* Copy, Edit, Delete */}

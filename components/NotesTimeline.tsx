@@ -42,7 +42,7 @@ const NoteCreationCard: React.FC<NoteCreationCardProps> = ({ onClose, onNoteCrea
   return (
   <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-black border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-gray-200">Create New Note</h2>
+        <h2 className="text-xl font-semibold text-gray-200">Criar Nova Nota</h2>
         <Button onClick={onClose} variant="ghost" className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -52,13 +52,13 @@ const NoteCreationCard: React.FC<NoteCreationCardProps> = ({ onClose, onNoteCrea
       <ReactQuill
         value={content}
         onChange={setContent}
-        placeholder="Note Content..."
+        placeholder="Conteúdo da Nota..."
         theme="snow"
         style={{ background: '#000', color: '#eee', borderRadius: 8 }}
       />
       <div className="flex justify-end space-x-2">
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={handleCreate}>Create Note</Button>
+        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button variant="primary" onClick={handleCreate}>Criar Nota</Button>
       </div>
     </Card>
   );
@@ -82,7 +82,7 @@ const NoteEditCard: React.FC<NoteEditCardProps> = ({ onClose, onNoteUpdated, not
   return (
   <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-black border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-gray-200">Edit Note</h2>
+        <h2 className="text-xl font-semibold text-gray-200">Editar Nota</h2>
         <Button onClick={onClose} variant="ghost" className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -92,17 +92,17 @@ const NoteEditCard: React.FC<NoteEditCardProps> = ({ onClose, onNoteUpdated, not
       <ReactQuill
         value={content}
         onChange={setContent}
-        placeholder="Note Content..."
+        placeholder="Conteúdo da Nota..."
         theme="snow"
         style={{ background: '#000', color: '#eee', borderRadius: 8 }}
       />
       <div className="flex justify-end space-x-2">
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={handleUpdate}>Update Note</Button>
+        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button variant="primary" onClick={handleUpdate}>Atualizar Nota</Button>
         <Button
           variant="ghost"
           onClick={async () => {
-            const confirmDelete = window.confirm(`Are you sure you want to delete note?`);
+            const confirmDelete = window.confirm(`Tem certeza que deseja excluir esta nota?`);
             if (confirmDelete) {
               if (note.id) {
                 await deleteNote(note.id);
@@ -111,13 +111,13 @@ const NoteEditCard: React.FC<NoteEditCardProps> = ({ onClose, onNoteUpdated, not
                 onNoteUpdated();
                 onClose();
               } else {
-                alert('Error: Note id is undefined and cannot be deleted.');
+                alert('Erro: ID da nota indefinido, não é possível excluir.');
               }
             }
           }}
           className="text-red-500 hover:bg-red-900/20 px-4 py-2 rounded-lg"
         >
-          Delete Note
+          Excluir Nota
         </Button>
       </div>
     </Card>
@@ -163,7 +163,7 @@ const NotesTimeline: React.FC = () => {
   };
 
   const handleDeleteNote = async (id: string) => {
-    const confirmDelete = window.confirm(`Are you sure you want to delete this note?`);
+    const confirmDelete = window.confirm(`Tem certeza que deseja excluir esta nota?`);
     if (confirmDelete) {
       const existingNotes = await getNotes();
       const updatedNotes = existingNotes.filter(note => note.id !== id);
@@ -173,7 +173,7 @@ const NotesTimeline: React.FC = () => {
 
   const handleCopyNote = (content: string) => {
     navigator.clipboard.writeText(content);
-    alert('Note copied to clipboard!');
+    alert('Nota copiada!');
   };
 
   // Filter notes by search
@@ -193,9 +193,9 @@ const NotesTimeline: React.FC = () => {
 
       let dateKey: string;
       if (noteDate.toDateString() === today.toDateString()) {
-        dateKey = 'Today';
+        dateKey = 'Hoje';
       } else {
-        dateKey = noteDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        dateKey = noteDate.toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' });
       }
       
       if (!groups[dateKey]) {
@@ -208,8 +208,8 @@ const NotesTimeline: React.FC = () => {
   };
 
   const sortedNoteGroups = Object.entries(groupNotesByDate(filteredNotes)).sort(([dateA], [dateB]) => {
-    if (dateA === 'Today') return -1;
-    if (dateB === 'Today') return 1;
+    if (dateA === 'Hoje') return -1;
+    if (dateB === 'Hoje') return 1;
     return new Date(dateB).getTime() - new Date(dateA).getTime();
   });
 
@@ -227,7 +227,7 @@ const NotesTimeline: React.FC = () => {
           <div className="relative mb-6">
             <div className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full border border-[#222222]"></div>
             <h2 className="text-base font-semibold text-gray-200 ml-4 flex items-center">
-              Upcoming <ChevronDown className="w-4 h-4 text-gray-500 ml-1" />
+              Próximas <ChevronDown className="w-4 h-4 text-gray-500 ml-1" />
             </h2>
           </div>
 
@@ -235,9 +235,9 @@ const NotesTimeline: React.FC = () => {
           <div className="relative mb-6">
             <div className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full border border-[#222222]"></div>
             <h2 className="text-base font-semibold text-gray-200 ml-4 flex items-center space-x-2">
-              <span>Today</span>
+              <span>Hoje</span>
               <span className="px-2 py-0.5 bg-white/10 text-gray-400 text-xs rounded-full">{notes.filter(note => new Date(note.createdAt).toDateString() === new Date().toDateString()).length}</span>
-              <span>all notes</span> <ChevronDown className="w-4 h-4 text-gray-500" />
+              <span>todas as notas</span> <ChevronDown className="w-4 h-4 text-gray-500" />
             </h2>
             {/* Add Note Input within Today section */}
             <div className="mt-4 ml-4 w-full bg-black border border-[#333333] rounded-lg py-2 px-4 flex items-center space-x-2 shadow-sm">
@@ -246,7 +246,7 @@ const NotesTimeline: React.FC = () => {
                 value={newNoteContent}
                 onChange={(e) => setNewNoteContent(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddNoteFromInput()}
-                placeholder="Add a new note..."
+                placeholder="Adicionar uma nova nota..."
                 className="flex-1 bg-transparent text-gray-200 placeholder-gray-500 focus:outline-none border-none shadow-none"
                 style={{ boxShadow: 'none', border: 'none', background: 'transparent' }}
               />
@@ -256,7 +256,7 @@ const NotesTimeline: React.FC = () => {
           {/* Dated Notes - Refactored to match image */}
           {sortedNoteGroups.map(([date, dateNotes]) => (
             <div key={date} className="relative mb-6">
-              {date !== 'Today' && (
+              {date !== 'Hoje' && (
                 <>
                   <div className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full border border-[#222222]"></div>
                   <h2 className="text-base font-semibold text-gray-200 ml-4 mb-2">{date}</h2>
@@ -296,7 +296,7 @@ const NotesTimeline: React.FC = () => {
                               if (note.id) {
                                 handleDeleteNote(note.id);
                               } else {
-                                alert('Error: Note id is undefined and cannot be deleted.');
+                                alert('Erro: ID da nota indefinido, não é possível excluir.');
                               }
                             }}
                             className="text-gray-400 hover:text-red-500 p-1"
@@ -315,14 +315,14 @@ const NotesTimeline: React.FC = () => {
           {/* Empty State - Only if no notes at all */}
           {notes.length === 0 && (
             <div className="mt-8 flex flex-col items-center justify-center p-8 bg-[#1a1a1a] border border-[#333333] rounded-lg shadow-lg text-center h-[300px]">
-              <p className="text-xl font-semibold text-gray-200 mb-2">Your note inbox is empty</p>
-              <p className="text-gray-400 mb-4">Add your first note to get started</p>
+              <p className="text-xl font-semibold text-gray-200 mb-2">Sua caixa de notas está vazia</p>
+              <p className="text-gray-400 mb-4">Adicione sua primeira nota para começar</p>
               {/* This button could trigger the input field focus, or simply add a note */}
               <Button variant="primary" onClick={handleAddNoteFromInput}
                 className="bg-[#333333] text-white hover:bg-[#444444] px-6 py-2 rounded-lg shadow-md"
               >
                 <Plus className="w-5 h-5 mr-2" />
-                Add Note
+                Adicionar Nota
               </Button>
             </div>
           )}
