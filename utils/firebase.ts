@@ -4,13 +4,13 @@ import { getAuth } from "firebase/auth";
 import { getAnalytics } from "firebase/analytics";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAJ65cUmONuv6ZPZbEkCB5L8pz2iFfSItM",
-  authDomain: "project-b1f3b.firebaseapp.com",
-  projectId: "project-b1f3b",
-  storageBucket: "project-b1f3b.appspot.com",
-  messagingSenderId: "550365990366",
-  appId: "1:550365990366:web:d07d3f56b666c28ff0214f",
-  measurementId: "G-ESVZJHT0JJ"
+  apiKey: "AIzaSyAOd_tj5A6UG1I8TSK-98cXXqMy051EKD0",
+  authDomain: "tarefas-escreveai.firebaseapp.com",
+  projectId: "tarefas-escreveai",
+  storageBucket: "tarefas-escreveai.firebasestorage.app",
+  messagingSenderId: "220025252096",
+  appId: "1:220025252096:web:f10835adfebecfab5cebe5",
+  measurementId: "G-NETFKMZDBL"
 };
 
 // Initialize Firebase
