@@ -45,7 +45,7 @@ const ProjectCreationCard: React.FC<ProjectCreationCardProps> = ({ onClose, onPr
   return (
     <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-[#222222] border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-white">New Project</h2>
+        <h2 className="text-xl font-semibold text-white">Novo Projeto</h2>
         <button onClick={onClose} className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -54,45 +54,45 @@ const ProjectCreationCard: React.FC<ProjectCreationCardProps> = ({ onClose, onPr
       </div>
 
       <div>
-        <label htmlFor="projectName" className="block text-sm font-medium text-gray-300 mb-1">Project Name</label>
+        <label htmlFor="projectName" className="block text-sm font-medium text-gray-300 mb-1">Nome do Projeto</label>
         <input
           id="projectName"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Enter project name..."
+          placeholder="Digite o nome do projeto..."
           className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
         />
       </div>
 
       <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-300 mb-1">Description (optional)</label>
+        <label htmlFor="description" className="block text-sm font-medium text-gray-300 mb-1">Descrição (opcional)</label>
         <textarea
           id="description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Brief description of the project..."
+          placeholder="Breve descrição do projeto..."
           className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[80px] resize-y"
         />
       </div>
 
       <div>
-        <h3 className="text-sm font-medium text-gray-300 mb-1">Team project <span className="text-gray-500 cursor-pointer">Upgrade to share with team →</span></h3>
+        <h3 className="text-sm font-medium text-gray-300 mb-1">Projeto em equipe <span className="text-gray-500 cursor-pointer">Upgrade para compartilhar →</span></h3>
       </div>
 
       <div>
-        <label htmlFor="context" className="block text-sm font-medium text-gray-300 mb-1">Context (optional)</label>
+        <label htmlFor="context" className="block text-sm font-medium text-gray-300 mb-1">Contexto (opcional)</label>
         <textarea
           id="context"
           value={context}
           onChange={(e) => setContext(e.target.value)}
-          placeholder="Additional context for the project..."
+          placeholder="Contexto adicional para o projeto..."
           className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[120px] resize-y"
         />
       </div>
 
       <div className="flex items-center justify-between">
-        <label htmlFor="excludeUserContext" className="text-sm font-medium text-gray-300">Exclude user context</label>
+        <label htmlFor="excludeUserContext" className="text-sm font-medium text-gray-300">Excluir contexto do usuário</label>
         <div className="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
           <input
             type="checkbox"
@@ -108,7 +108,7 @@ const ProjectCreationCard: React.FC<ProjectCreationCardProps> = ({ onClose, onPr
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-300 mb-2">Color</label>
+        <label className="block text-sm font-medium text-gray-300 mb-2">Cor</label>
         <div className="flex flex-wrap gap-2">
           {colors.map((color, index) => (
             <div
@@ -128,7 +128,7 @@ const ProjectCreationCard: React.FC<ProjectCreationCardProps> = ({ onClose, onPr
           className={`px-4 py-2 rounded-lg ${!name.trim() ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : ''}`}
           disabled={!name.trim()}
         >
-          Create Project
+          Criar Projeto
         </Button>
       </div>
 
@@ -190,7 +190,7 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
   return (
     <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-[#222222] border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-white">Edit Project</h2>
+        <h2 className="text-xl font-semibold text-white">Editar Projeto</h2>
         <button onClick={onClose} className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -199,45 +199,45 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
       </div>
 
       <div>
-        <label htmlFor="editProjectName" className="block text-sm font-medium text-gray-300 mb-1">Project Name</label>
+        <label htmlFor="editProjectName" className="block text-sm font-medium text-gray-300 mb-1">Nome do Projeto</label>
         <input
           id="editProjectName"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Enter project name..."
+          placeholder="Digite o nome do projeto..."
           className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
         />
       </div>
 
       <div>
-        <label htmlFor="editDescription" className="block text-sm font-medium text-gray-300 mb-1">Description (optional)</label>
+        <label htmlFor="editDescription" className="block text-sm font-medium text-gray-300 mb-1">Descrição (opcional)</label>
         <textarea
           id="editDescription"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Brief description of the project..."
+          placeholder="Breve descrição do projeto..."
           className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[80px] resize-y"
         />
       </div>
 
       <div>
-        <h3 className="text-sm font-medium text-gray-300 mb-1">Team project <span className="text-gray-500 cursor-pointer">Upgrade to share with team →</span></h3>
+        <h3 className="text-sm font-medium text-gray-300 mb-1">Projeto em equipe <span className="text-gray-500 cursor-pointer">Upgrade para compartilhar →</span></h3>
       </div>
 
       <div>
-        <label htmlFor="editContext" className="block text-sm font-medium text-gray-300 mb-1">Context (optional)</label>
+        <label htmlFor="editContext" className="block text-sm font-medium text-gray-300 mb-1">Contexto (opcional)</label>
         <textarea
           id="editContext"
           value={context}
           onChange={(e) => setContext(e.target.value)}
-          placeholder="Additional context for the project..."
+          placeholder="Contexto adicional para o projeto..."
           className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[120px] resize-y"
         />
       </div>
 
       <div className="flex items-center justify-between">
-        <label htmlFor="editExcludeUserContext" className="text-sm font-medium text-gray-300">Exclude user context</label>
+        <label htmlFor="editExcludeUserContext" className="text-sm font-medium text-gray-300">Excluir contexto do usuário</label>
         <div className="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
           <input
             type="checkbox"
@@ -253,7 +253,7 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-300 mb-2">Color</label>
+        <label className="block text-sm font-medium text-gray-300 mb-2">Cor</label>
         <div className="flex flex-wrap gap-2">
           {colors.map((color, index) => (
             <div
@@ -271,7 +271,7 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
           onClick={onClose}
           className="px-4 py-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-all"
         >
-          Cancel
+          Cancelar
         </button>
         <Button
           variant="ghost"
@@ -296,7 +296,7 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
           }}
           className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all"
         >
-          Delete Project
+          Excluir Projeto
         </Button>
         <Button
           variant="primary"
@@ -304,7 +304,7 @@ const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpd
           className={`px-4 py-2 rounded-lg ${!name.trim() ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : ''}`}
           disabled={!name.trim()}
         >
-          Save Changes
+          Salvar Alterações
         </Button>
       </div>
 
@@ -343,9 +343,9 @@ const ProjectsList: React.FC = () => {
   return (
   <div className="flex flex-col items-center w-full px-4" style={{ background: '#000', minHeight: '100vh' }}>
       <div className="w-full max-w-2xl mx-auto"> {/* This div ensures horizontal centering of the content area */}
-        {/* Header: Project title and Add Project button */}
+        {/* Header: Project title and Adicionar Projeto button */}
         <div className="flex justify-between items-center mb-6 mt-4">
-          <h1 className="text-2xl font-semibold text-gray-200">Projects <span className="text-gray-500 text-base font-normal ml-2">{projects.length}</span></h1>
+          <h1 className="text-2xl font-semibold text-gray-200">Projetos <span className="text-gray-500 text-base font-normal ml-2">{projects.length}</span></h1>
           <Button
             onClick={() => setShowCreationCard(true)}
             variant="ghost"
@@ -359,13 +359,13 @@ const ProjectsList: React.FC = () => {
         {/* Empty State / Projects List */}
         {projects.length === 0 ? (
           <div className="mt-8 flex flex-col items-center justify-center p-8 bg-[#1a1a1a] border border-[#333333] rounded-lg shadow-lg text-center h-[300px]">
-            <p className="text-xl font-semibold text-gray-200 mb-2">Your project inbox is empty</p>
-            <p className="text-gray-400 mb-4">Add your first project to get started</p>
+            <p className="text-xl font-semibold text-gray-200 mb-2">Sua caixa de projetos está vazia</p>
+            <p className="text-gray-400 mb-4">Adicione seu primeiro projeto para começar</p>
             <Button variant="primary" onClick={() => setShowCreationCard(true)}
               className="bg-[#333333] text-white hover:bg-[#444444] px-6 py-2 rounded-lg shadow-md"
             >
               <Plus className="w-5 h-5 mr-2" />
-              Add Project
+              Adicionar Projeto
             </Button>
           </div>
         ) : (

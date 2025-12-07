@@ -102,12 +102,12 @@ const AgentScreen: React.FC = () => {
         <textarea
           value={context}
           onChange={(e) => setContext(e.target.value)}
-          placeholder="Enter context for the AI agent..."
+          placeholder="Digite o contexto para o agente de IA..."
           className="w-full px-4 py-2 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px] resize-y"
         />
         {/* Agentic mode indicator */}
         {agenticMode === 'agentic' && (
-          <span className="ml-4 px-2 py-1 bg-green-700 text-white text-xs rounded">Agentic Mode</span>
+          <span className="ml-4 px-2 py-1 bg-green-700 text-white text-xs rounded">Modo Agente</span>
         )}
       </div>
 
@@ -138,11 +138,11 @@ const AgentScreen: React.FC = () => {
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-            placeholder="Type your message..."
+            placeholder="Digite sua mensagem..."
             className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <Button onClick={handleSendMessage} isLoading={isLoading}>
-            Send
+            Enviar
           </Button>
         </div>
       </div>

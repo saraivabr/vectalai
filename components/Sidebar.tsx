@@ -9,27 +9,27 @@ import SidebarNotesSearch from './UI/SidebarNotesSearch';
 
 
 const navigation = [
-  { name: 'Tasks', href: '/tasks', icon: (
+  { name: 'Tarefas', href: '/tasks', icon: (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
     </svg>
   )},
-  { name: 'Projects', href: '/projects', icon: (
+  { name: 'Projetos', href: '/projects', icon: (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
     </svg>
   )},
-  { name: 'Ideas', href: '/ideas', icon: (
+  { name: 'Ideias', href: '/ideas', icon: (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
     </svg>
   )},
-  { name: 'Notes', href: '/', icon: (
+  { name: 'Notas', href: '/', icon: (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
     </svg>
   )},
-  { name: 'Search', href: '#', icon: (
+  { name: 'Buscar', href: '#', icon: (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
     </svg>
@@ -177,7 +177,7 @@ const Sidebar = () => {
               type="text"
               value={globalQuery}
               onChange={e => handleGlobalSearch(e.target.value)}
-              placeholder="Search notes, projects, ideas, tasks..."
+              placeholder="Buscar notas, projetos, ideias, tarefas..."
               className="w-full p-3 mb-4 bg-black text-white rounded border border-[#333] focus:outline-none focus:border-white"
               autoFocus
             />
@@ -186,7 +186,7 @@ const Sidebar = () => {
                 <div key={type}>
                   <h3 className="text-white text-xs uppercase mb-1">{type.charAt(0).toUpperCase() + type.slice(1)}</h3>
                   {globalResults[type].length === 0 ? (
-                    <div className="text-gray-500 text-xs mb-2">No results</div>
+                    <div className="text-gray-500 text-xs mb-2">Sem resultados</div>
                   ) : (
                     <ul className="space-y-1">
                       {globalResults[type].map((item: any, idx: number) => (
@@ -210,10 +210,10 @@ const Sidebar = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
           <div className="bg-black rounded-lg shadow-lg p-6 w-full max-w-md relative">
             <button onClick={() => setShowProfile(false)} className="absolute top-2 right-2 text-gray-400 hover:text-white">✕</button>
-            <h2 className="text-lg font-bold text-white mb-4">Profile Settings</h2>
+            <h2 className="text-lg font-bold text-white mb-4">Configurações do Perfil</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm text-white mb-1">Name</label>
+                <label className="block text-sm text-white mb-1">Nome</label>
                 <input name="name" value={profile.name} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]" />
               </div>
               <div>
@@ -221,20 +221,20 @@ const Sidebar = () => {
                 <input name="email" value={profile.email} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]" />
               </div>
               <div>
-                <label className="block text-sm text-white mb-1">Theme</label>
+                <label className="block text-sm text-white mb-1">Tema</label>
                 <select name="theme" value={profile.theme} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]">
-                  <option value="system">System</option>
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
+                  <option value="system">Sistema</option>
+                  <option value="light">Claro</option>
+                  <option value="dark">Escuro</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-white mb-1">API Key (placeholder)</label>
+                <label className="block text-sm text-white mb-1">Chave da API</label>
                 <input name="apiKey" value={profile.apiKey} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]" placeholder="••••••••••" />
               </div>
             </div>
             <div className="mt-6 flex justify-end">
-              <button onClick={() => setShowProfile(false)} className="px-4 py-2 rounded bg-white text-black hover:bg-gray-200">Close</button>
+              <button onClick={() => setShowProfile(false)} className="px-4 py-2 rounded bg-white text-black hover:bg-gray-200">Fechar</button>
             </div>
           </div>
         </div>

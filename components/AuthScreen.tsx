@@ -77,7 +77,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
   return (
     <div className="flex items-center justify-center min-h-screen w-screen bg-gradient-to-br from-black via-gray-900 to-black text-white font-sans">
       <div className="w-full max-w-md p-10 sm:p-14 rounded-3xl shadow-2xl bg-black/95 border border-white/20 text-center flex flex-col justify-center" style={{letterSpacing: '0.5px', boxShadow: '0 8px 32px rgba(0,0,0,0.8)'}}>
-        <h1 className="text-4xl sm:text-5xl font-extrabold mb-10 sm:mb-14 text-white tracking-tight leading-tight">{isLogin ? 'Login' : 'Sign Up'}<span className="block text-lg font-normal mt-2 text-gray-300">to vectal.ai</span></h1>
+        <h1 className="text-4xl sm:text-5xl font-extrabold mb-10 sm:mb-14 text-white tracking-tight leading-tight">{isLogin ? 'Entrar' : 'Cadastrar'}<span className="block text-lg font-normal mt-2 text-gray-300">no vectal.ai</span></h1>
         <div className="flex flex-col items-center w-full min-h-[500px] justify-center">
           {!user && (
             <div className="space-y-7 w-full">
@@ -94,7 +94,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
                   }
                 `}</style>
                 <Github size={26} />
-                <span>Sign up with GitHub</span>
+                <span>Entrar com GitHub</span>
               </Button>
               <Button onClick={handleGoogleLogin} variant="secondary" className="w-full flex items-center justify-center space-x-3 py-4 bg-white text-black border border-white no-hover-effect text-lg rounded-xl shadow-md">
       <style jsx>{`
@@ -109,28 +109,28 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
         }
       `}</style>
                 <Chrome size={22} />
-                <span>Sign in with Google</span>
+                <span>Entrar com Google</span>
               </Button>
               <div className="mt-8 sm:mt-10 space-y-6 w-full">
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="Email"
+                  placeholder="E-mail"
                   className="w-full px-5 py-4 rounded-xl bg-black border border-white/30 text-white mb-5 sm:mb-6 text-lg focus:outline-none focus:border-white/70 transition-all shadow-sm"
                 />
                 <input
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder="Password"
+                  placeholder="Senha"
                   className="w-full px-5 py-4 rounded-xl bg-black border border-white/30 text-white mb-7 sm:mb-8 text-lg focus:outline-none focus:border-white/70 transition-all shadow-sm"
                 />
                 <div className="flex space-x-6 mb-8 w-full">
                   {isLogin ? (
-                    <Button onClick={handleEmailLogin} variant="primary" className="flex-1 bg-white text-black border-2 border-black text-xl font-bold rounded-2xl shadow-xl py-5">Login</Button>
+                    <Button onClick={handleEmailLogin} variant="primary" className="flex-1 bg-white text-black border-2 border-black text-xl font-bold rounded-2xl shadow-xl py-5">Entrar</Button>
                   ) : (
-                    <Button onClick={handleEmailSignup} variant="secondary" className="flex-1 bg-white text-black border-2 border-black text-xl font-bold rounded-2xl shadow-xl py-5">Sign Up</Button>
+                    <Button onClick={handleEmailSignup} variant="secondary" className="flex-1 bg-white text-black border-2 border-black text-xl font-bold rounded-2xl shadow-xl py-5">Cadastrar</Button>
                   )}
                 </div>
                 {error && <div className="text-red-500 mt-4 text-base font-semibold bg-black/80 border border-red-500 rounded-xl py-2 px-4 shadow-sm">{error}</div>}
@@ -140,7 +140,7 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
                     style={{fontWeight: 500, fontSize: '1.1rem', letterSpacing: '0.2px'}}
                     onClick={() => { setIsLogin(!isLogin); setError(''); }}
                   >
-                    {isLogin ? 'Create an account' : 'Already have an account? Login'}
+                    {isLogin ? 'Criar uma conta' : 'Já tem uma conta? Entrar'}
                   </button>
                 </div>
               </div>
@@ -148,10 +148,10 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
           )}
           {user && (
             <div className="space-y-10 w-full">
-              <div className="mb-6 text-white text-lg">Logged in as <span className="font-bold">{user.email || user.displayName}</span></div>
+              <div className="mb-6 text-white text-lg">Conectado como <span className="font-bold">{user.email || user.displayName}</span></div>
               <Button onClick={handleLogout} variant="secondary" className="w-full flex items-center justify-center space-x-3 py-4 bg-white text-black border border-white text-lg rounded-xl shadow-md">
                 <LogOut size={22} />
-                <span>Logout</span>
+                <span>Sair</span>
               </Button>
             </div>
           )}

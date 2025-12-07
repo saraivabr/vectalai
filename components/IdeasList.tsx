@@ -35,7 +35,7 @@ const IdeaCreationCard: React.FC<IdeaCreationCardProps> = ({ onClose, onIdeaCrea
   return (
   <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-black border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-gray-200">Create New Idea</h2>
+        <h2 className="text-xl font-semibold text-gray-200">Criar Nova Ideia</h2>
         <Button onClick={onClose} variant="ghost" className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -45,12 +45,12 @@ const IdeaCreationCard: React.FC<IdeaCreationCardProps> = ({ onClose, onIdeaCrea
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        placeholder="Idea Content..."
+        placeholder="Conteúdo da Ideia..."
         className="w-full px-4 py-2 bg-black border border-[#444444] text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-[#555555] min-h-[100px] resize-y"
       />
       <div className="flex justify-end space-x-2">
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={handleCreate}>Create Idea</Button>
+        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button variant="primary" onClick={handleCreate}>Criar Ideia</Button>
       </div>
     </Card>
   );
@@ -79,7 +79,7 @@ const IdeaEditCard: React.FC<IdeaEditCardProps> = ({ onClose, onIdeaUpdated, ide
   return (
     <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-[#1a1a1a] border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-gray-200">Edit Idea</h2>
+        <h2 className="text-xl font-semibold text-gray-200">Editar Ideia</h2>
         <Button onClick={onClose} variant="ghost" className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -89,7 +89,7 @@ const IdeaEditCard: React.FC<IdeaEditCardProps> = ({ onClose, onIdeaUpdated, ide
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        placeholder="Idea Content..."
+        placeholder="Conteúdo da Ideia..."
         className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-[#555555] min-h-[100px] resize-y"
       />
       <div className="flex justify-between pt-4">
@@ -114,11 +114,11 @@ const IdeaEditCard: React.FC<IdeaEditCardProps> = ({ onClose, onIdeaUpdated, ide
           }}
           className="text-red-500 hover:bg-red-900/20 mr-2 px-4 py-2 rounded-lg"
         >
-          Delete Idea
+          Excluir Ideia
         </Button>
         <div className="flex space-x-2">
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={handleUpdate}>Save Changes</Button>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button variant="primary" onClick={handleUpdate}>Salvar Alterações</Button>
         </div>
       </div>
     </Card>
@@ -184,7 +184,7 @@ const IdeasList: React.FC = () => {
   <div className="flex flex-col items-center w-full px-4" style={{ background: '#000', minHeight: '100vh' }}>
       <div className="w-full max-w-2xl">
         <div className="flex justify-between items-center mb-6 mt-4">
-          <h1 className="text-2xl font-semibold text-gray-200">Idea Inbox <span className="text-gray-500 text-base font-normal ml-2">{ideas.length}</span></h1>
+          <h1 className="text-2xl font-semibold text-gray-200">Caixa de Ideias <span className="text-gray-500 text-base font-normal ml-2">{ideas.length}</span></h1>
           <Button
             onClick={() => {}}
             variant="ghost"
@@ -201,7 +201,7 @@ const IdeasList: React.FC = () => {
             value={inputIdeaContent}
             onChange={(e) => setInputIdeaContent(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleAddIdeaFromInput()}
-            placeholder="Add a new idea..."
+            placeholder="Adicionar uma nova ideia..."
             className="flex-1 bg-transparent text-gray-800 placeholder-gray-400 focus:outline-none"
           />
           <Button
@@ -215,13 +215,13 @@ const IdeasList: React.FC = () => {
 
         {ideas.length === 0 ? (
           <div className="mt-8 flex flex-col items-center justify-center p-8 bg-black border border-[#333333] rounded-lg shadow-lg text-center h-[300px]">
-            <p className="text-xl font-semibold text-gray-200 mb-2">Your idea inbox is empty</p>
-            <p className="text-gray-400 mb-4">Add your first idea to get started</p>
+            <p className="text-xl font-semibold text-gray-200 mb-2">Sua caixa de ideias está vazia</p>
+            <p className="text-gray-400 mb-4">Adicione sua primeira ideia para começar</p>
             <Button variant="primary" onClick={() => handleAddIdeaFromInput()}
               className="bg-white text-black hover:bg-gray-100 px-6 py-2 rounded-lg shadow-md"
             >
               <Plus className="w-5 h-5 mr-2" />
-              Add Idea
+              Adicionar Ideia
             </Button>
           </div>
         ) : (

@@ -86,7 +86,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
   <Card variant="elevated" className="p-6 pb-0 mb-0 space-y-4 w-[600px] h-[67vh] bg-[#222222] rounded-lg relative overflow-hidden">
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center space-x-2">
-          <h2 className="text-xl font-semibold text-white">Create Task</h2>
+          <h2 className="text-xl font-semibold text-white">Criar Tarefa</h2>
           <button
             onClick={handleCreate}
             className="ml-2 flex items-center justify-center w-8 h-8 rounded-full bg-white text-[#18181B] hover:bg-gray-200 focus:outline-none"
@@ -104,7 +104,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
 
       <input
         type="text"
-        placeholder="Task Title"
+        placeholder="Título da Tarefa"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         className="w-full p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
@@ -122,15 +122,15 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
           onChange={(e) => setImportance(e.target.value as Task['importance'])}
           className="w-1/2 p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
         >
-          <option value="">Select Importance</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
+          <option value="">Selecionar Importância</option>
+          <option value="low">Baixa</option>
+          <option value="medium">Média</option>
+          <option value="high">Alta</option>
         </select>
       </div>
 
       <textarea
-        placeholder="Description"
+        placeholder="Descrição"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={3}
@@ -138,7 +138,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
       ></textarea>
 
       <div>
-        <h3 className="text-white mb-2">Checklist</h3>
+        <h3 className="text-white mb-2">Lista de Verificação</h3>
         {checklistItems.map(item => (
           <div key={item.id} className="flex items-center space-x-2 text-white mb-2">
             <input
@@ -153,12 +153,12 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
         <div className="flex space-x-2">
           <input
             type="text"
-            placeholder="New checklist item"
+            placeholder="Novo item da lista"
             value={newChecklistItem}
             onChange={(e) => setNewChecklistItem(e.target.value)}
             className="flex-grow p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
           />
-          <Button onClick={addChecklistItem} variant="secondary">Add</Button>
+          <Button onClick={addChecklistItem} variant="secondary">Adicionar</Button>
         </div>
       </div>
 
@@ -167,7 +167,7 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
         onChange={(e) => setSelectedProjectId(e.target.value)}
         className="w-full p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
       >
-        <option value="">Select Project (Optional)</option>
+        <option value="">Selecionar Projeto (Opcional)</option>
         {projects.map(project => (
           <option key={project.id} value={project.id}>{project.name}</option>
         ))}
@@ -180,20 +180,20 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
           onChange={(e) => setIsRecurring(e.target.checked)}
           className="form-checkbox h-4 w-4 text-gray-600 rounded"
         />
-        <label className="text-white">Recurring Task</label>
+        <label className="text-white">Tarefa Recorrente</label>
       </div>
 
       {isRecurring && (
         <input
           type="text"
-          placeholder="Recurring details (e.g., 'daily', 'every Monday')"
+          placeholder="Detalhes da recorrência (ex: 'diário', 'toda segunda')"
           value={recurringDetails}
           onChange={(e) => setRecurringDetails(e.target.value)}
           className="w-full p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
         />
       )}
 
-      <Button onClick={handleCreate} variant="primary" className="w-full">Create Task</Button>
+      <Button onClick={handleCreate} variant="primary" className="w-full">Criar Tarefa</Button>
     </Card>
   );
 };
@@ -256,7 +256,7 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
   return (
     <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-[#222222] border border-[#333333] rounded-lg shadow-lg relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-white">Edit Task</h2>
+        <h2 className="text-xl font-semibold text-white">Editar Tarefa</h2>
         <button onClick={onClose} className="text-gray-400 hover:text-white">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -266,7 +266,7 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
 
       <input
         type="text"
-        placeholder="Task Title"
+        placeholder="Título da Tarefa"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         className="w-full p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
@@ -284,15 +284,15 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
           onChange={(e) => setImportance(e.target.value as Task['importance'])}
           className="w-1/2 p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
         >
-          <option value="">Select Importance</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
+          <option value="">Selecionar Importância</option>
+          <option value="low">Baixa</option>
+          <option value="medium">Média</option>
+          <option value="high">Alta</option>
         </select>
       </div>
 
       <textarea
-        placeholder="Description"
+        placeholder="Descrição"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={3}
@@ -300,7 +300,7 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
       ></textarea>
 
       <div>
-        <h3 className="text-white mb-2">Checklist</h3>
+        <h3 className="text-white mb-2">Lista de Verificação</h3>
         {checklistItems.map(item => (
           <div key={item.id} className="flex items-center space-x-2 text-white mb-2">
             <input
@@ -315,12 +315,12 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
         <div className="flex space-x-2">
           <input
             type="text"
-            placeholder="New checklist item"
+            placeholder="Novo item da lista"
             value={newChecklistItem}
             onChange={(e) => setNewChecklistItem(e.target.value)}
             className="flex-grow p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
           />
-          <Button onClick={addChecklistItem} variant="secondary">Add</Button>
+          <Button onClick={addChecklistItem} variant="secondary">Adicionar</Button>
         </div>
       </div>
 
@@ -329,7 +329,7 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
         onChange={(e) => setSelectedProjectId(e.target.value)}
         className="w-full p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
       >
-        <option value="">Select Project (Optional)</option>
+        <option value="">Selecionar Projeto (Opcional)</option>
         {projects.map(project => (
           <option key={project.id} value={project.id}>{project.name}</option>
         ))}
@@ -342,20 +342,20 @@ const TaskEditCard: React.FC<TaskEditCardProps> = ({ onClose, onTaskUpdated, tas
           onChange={(e) => setIsRecurring(e.target.checked)}
           className="form-checkbox h-4 w-4 text-gray-600 rounded"
         />
-        <label className="text-white">Recurring Task</label>
+        <label className="text-white">Tarefa Recorrente</label>
       </div>
 
       {isRecurring && (
         <input
           type="text"
-          placeholder="Recurring details (e.g., 'daily', 'every Monday')"
+          placeholder="Detalhes da recorrência (ex: 'diário', 'toda segunda')"
           value={recurringDetails}
           onChange={(e) => setRecurringDetails(e.target.value)}
           className="w-full p-3 bg-[#1A1A1A] text-white rounded-md border border-[#333333] focus:outline-none focus:border-[#444444]"
         />
       )}
 
-      <Button onClick={handleUpdate} variant="primary" className="w-full">Update Task</Button>
+      <Button onClick={handleUpdate} variant="primary" className="w-full">Atualizar Tarefa</Button>
     </Card>
   );
 };
@@ -476,7 +476,7 @@ const TasksList: React.FC = () => {
         {view === 'list' && (
           filteredTasks.length === 0 ? (
             <div className="flex flex-col items-start justify-center h-full text-gray-400 pl-4">
-              <p className="mb-4">No tasks yet. Create one to get started!</p>
+              <p className="mb-4">Nenhuma tarefa ainda. Crie uma para começar!</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -515,7 +515,7 @@ const TasksList: React.FC = () => {
         )}
         {/* Completed tasks label at the bottom */}
         <div className="w-full flex justify-center mt-8">
-          <span className="text-xs text-[#888] italic">completed tasks</span>
+          <span className="text-xs text-[#888] italic">tarefas concluídas</span>
         </div>
 
         {/* Kanban View */}
@@ -535,7 +535,7 @@ const TasksList: React.FC = () => {
         {view === 'calendar' && (
           <div className="flex-1 flex flex-col h-full w-full overflow-x-auto">
             <div className="rounded-2xl p-4 w-full h-full shadow-lg bg-transparent flex-1 flex flex-col">
-              <h2 className="text-2xl font-bold mb-8 text-white font-['Inter','Roboto',sans-serif]">Calendar</h2>
+              <h2 className="text-2xl font-bold mb-8 text-white font-['Inter','Roboto',sans-serif]">Calendário</h2>
               {/* Simple calendar grid, not interactive yet */}
               <div className="grid grid-cols-7 gap-3 flex-1">
                 {[...Array(28)].map((_, i) => {
@@ -602,9 +602,9 @@ const ItemTypes = { TASK: 'task' };
 
 const KanbanBoard: React.FC<KanbanBoardProps> = ({ tasks, setTasks }) => {
   const statuses = [
-    { key: 'todo', label: 'To Do' },
-    { key: 'in-progress', label: 'In Progress' },
-    { key: 'done', label: 'Completed' }
+    { key: 'todo', label: 'A Fazer' },
+    { key: 'in-progress', label: 'Em Progresso' },
+    { key: 'done', label: 'Concluído' }
   ];
   // Auto-assign status based on task state
   const tasksWithStatus = tasks.map(t => {
@@ -678,7 +678,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ tasks, setTasks }) => {
           <KanbanColumn key={key} statusKey={key} label={label}>
             {tasksWithStatus.filter(t => t.status === key).length === 0 && (
               <div className="min-h-[80px] border-dashed border-2 border-[#444] rounded mb-2 flex flex-col items-center justify-center text-gray-500 text-sm" style={{ minHeight: '100px' }}>
-                No tasks
+                Sem tarefas
               </div>
             )}
             {tasksWithStatus.filter(t => t.status === key).map(task => (

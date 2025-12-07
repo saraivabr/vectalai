@@ -456,7 +456,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
                 <path d="M50 50L100 25L100 75L50 100L0 75L0 25L50 50Z" fill="#333333"/>
               </svg>
             </div>
-            <p className="text-xl text-white mb-8">What can I help with?</p>
+            <p className="text-xl text-white mb-8">Como posso ajudar?</p>
             <div className="flex flex-col space-y-4">
               <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('help me with the vbn task')}>help me with the vbn task</Button>
               <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('let\'s work on the cvbn task')}>let's work on the cvbn task</Button>
@@ -502,7 +502,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         <input
           type="text"
           className="flex-grow p-3 rounded-full bg-[#2C2C2C] text-white placeholder-[#888888] border border-[#3D3D3D] focus:outline-none focus:border-blue-500"
-          placeholder="Message Vectal..."
+          placeholder="Mensagem para Vectal..."
           value={inputMessage}
           onChange={(e) => setInputMessage(e.target.value)}
           onKeyPress={handleKeyPress}
@@ -571,7 +571,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         </div>
         <div className="flex items-center space-x-2">
           <Button onClick={toggleMode} variant="secondary" className="px-3 py-1 rounded-md bg-[#333333] text-white border border-[#444444] text-xs h-8">
-            {currentMode === 'chat' ? 'Chat' : 'Agent'} Mode
+            {currentMode === 'chat' ? 'Chat' : 'Agente'}
           </Button>
           {/* Ultra Search Icon */}
           <button
@@ -588,7 +588,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         {currentMode === 'deep-research' && (
           <div className="mb-4 p-3 bg-white/10 border border-white rounded text-white flex items-center space-x-2">
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <span>Ultra Search: Deep Research Mode Active</span>
+            <span>Ultra Search: Modo de Pesquisa Profunda Ativo</span>
           </div>
         )}
     </div>
