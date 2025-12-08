@@ -3,7 +3,7 @@ import React from 'react';
 interface CardProps {
   children: React.ReactNode;
   className?: string;
-  variant?: 'default' | 'elevated' | 'bordered';
+  variant?: 'default' | 'elevated' | 'bordered' | 'glass';
   onClick?: () => void;
 }
 
@@ -18,6 +18,7 @@ const Card: React.FC<CardProps> = ({
     default: 'bg-[#232323]',
     elevated: 'bg-[#232323]',
     bordered: 'bg-[#232323]',
+    glass: 'bg-[#232323]/80 backdrop-blur-lg',
   };
 
   return (

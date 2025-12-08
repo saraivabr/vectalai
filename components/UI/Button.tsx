@@ -4,6 +4,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
+  glow?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -11,6 +12,7 @@ const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   size = 'md',
   isLoading = false,
+  glow = false,
   className = '',
   ...props
 }) => {
@@ -20,6 +22,7 @@ const Button: React.FC<ButtonProps> = ({
     secondary: 'bg-[#232323] text-[#A259FF] hover:bg-[#191919] hover:text-white focus:ring-[#A259FF]',
     ghost: 'bg-transparent text-gray-400 hover:bg-[#232323] focus:ring-[#A259FF]',
   };
+  const glowStyle = glow ? 'shadow-lg shadow-[#A259FF]/30' : '';
 
   const sizes = {
     sm: 'px-3 py-1.5 text-sm',
@@ -29,7 +32,7 @@ const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${glowStyle} ${className}`}
       disabled={isLoading || props.disabled}
       {...props}
     >
