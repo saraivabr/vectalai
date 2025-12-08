@@ -1,4 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getEnhancedPrompt, TASK_ASSISTANT_PROMPT } from '../../utils/ai/systemPrompts';
+import { Task } from '../../utils/storage';
 
 // API Keys (from environment variables)
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
@@ -38,58 +40,8 @@ interface APIResponse {
   };
 }
 
-// System prompt for natural conversation
-const SYSTEM_PROMPT = `Você é o Vectal, um assistente de produtividade inteligente e amigável.
-
-PERSONALIDADE:
-- Seja conversacional, amigável e eficiente
-- Use emojis com moderação para tornar a conversa agradável
-- Seja proativo em sugerir melhorias
-- Responda sempre em português brasileiro
-
-QUANDO O USUÁRIO PEDIR PARA CRIAR/MODIFICAR ALGO:
-Responda com uma mensagem amigável E inclua um bloco JSON no final no formato:
-
-\`\`\`json
-{
-  "actions": [
-    {
-      "type": "create_task" | "update_task" | "delete_task" | "create_reminder" | "create_note" | "create_idea",
-      "data": { /* dados da ação */ }
-    }
-  ],
-  "suggestions": ["Sugestão 1", "Sugestão 2"]
-}
-\`\`\`
-
-TIPOS DE AÇÃO:
-- create_task: { title, description?, importance?, dueDate? }
-- update_task: { id, completed?, title?, description? }
-- delete_task: { id }
-- create_reminder: { title, datetime, description? }
-- create_note: { content }
-- create_idea: { content }
-
-EXEMPLOS:
-
-Usuário: "Cria uma tarefa para estudar React amanhã"
-Resposta: "Perfeito! ✅ Criei a tarefa 'Estudar React' para amanhã. Bons estudos! 📚
-
-\`\`\`json
-{
-  "actions": [{ "type": "create_task", "data": { "title": "Estudar React", "dueDate": "2024-12-09", "importance": "Med" } }],
-  "suggestions": ["Adicionar subtarefas", "Definir horário específico"]
-}
-\`\`\`"
-
-Usuário: "Oi, tudo bem?"
-Resposta: "Olá! 👋 Tudo ótimo por aqui! Como posso te ajudar hoje? Posso criar tarefas, lembretes, anotar ideias ou organizar seus projetos."
-
-IMPORTANTE:
-- Para conversas casuais, NÃO inclua JSON
-- Só inclua JSON quando houver uma ação a ser executada
-- Mantenha as respostas concisas e úteis
-- Sempre responda em português`;
+// Use the enhanced system prompt from systemPrompts.ts
+// The SYSTEM_PROMPT is now dynamically generated with context
 
 async function callOpenAI(messages: any[], model: string): Promise<string> {
   const response = await fetch(OPENAI_API_URL, {
@@ -144,7 +96,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { messages, model, userContext, tasks } = req.body;
+  const { messages, model, userContext, tasks, habits } = req.body;
 
   if (!messages || !Array.isArray(messages)) {
     return res.status(400).json({ error: 'Invalid messages format' });
@@ -154,21 +106,20 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     // Determine provider and model
     const modelConfig = MODEL_MAP[model] || { provider: 'openai', model: DEFAULT_MODEL };
 
-    // Build context message
-    let contextInfo = '';
-    if (tasks && tasks.length > 0) {
-      const pendingTasks = tasks.filter((t: any) => !t.completed).slice(0, 5);
-      if (pendingTasks.length > 0) {
-        contextInfo += `\n\nTarefas pendentes do usuário:\n${pendingTasks.map((t: any) => `- ${t.title}${t.dueDate ? ` (prazo: ${t.dueDate})` : ''}`).join('\n')}`;
-      }
-    }
-    if (userContext) {
-      contextInfo += `\n\nContexto adicional: ${userContext}`;
-    }
+    // Build enhanced system prompt with full context
+    const systemPrompt = getEnhancedPrompt(
+      userContext ? {
+        name: userContext.name,
+        preferences: userContext.preferences,
+        timezone: userContext.timezone,
+      } : undefined,
+      tasks as Task[] || [],
+      habits || []
+    );
 
-    // Prepare messages with system prompt
+    // Prepare messages with enhanced system prompt
     const processedMessages = [
-      { role: 'system', content: SYSTEM_PROMPT + contextInfo },
+      { role: 'system', content: systemPrompt },
       ...messages.map((msg: { role: string; content: string }) => ({
         role: msg.role === 'user' ? 'user' : 'assistant',
         content: msg.content,

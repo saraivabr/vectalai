@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSession } from '../contexts/SessionContext';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '../utils/firebase';
-import { getTasks, getProjects, addTask, addIdea, addNote, Task } from '../utils/storage';
+import { getTasks, getProjects, getHabits, getUserContext, addTask, addIdea, addNote, Task, Habit } from '../utils/storage';
 import { useRefresh } from '../contexts/RefreshContext';
+import ReactMarkdown from 'react-markdown';
 
 // Available models for selection
 const MODELS = [
@@ -13,12 +14,14 @@ const MODELS = [
   { id: 'haiku', name: 'Claude Haiku', icon: '🌸' },
 ];
 
-// Quick suggestions
+// Enhanced quick suggestions with categories
 const QUICK_SUGGESTIONS = [
-  { text: 'Criar tarefa', icon: '✅', prompt: 'Criar uma nova tarefa: ' },
-  { text: 'Minhas tarefas', icon: '📋', prompt: 'Mostre minhas tarefas pendentes' },
-  { text: 'Nova ideia', icon: '💡', prompt: 'Quero anotar uma ideia: ' },
-  { text: 'Lembrete', icon: '⏰', prompt: 'Me lembre de ' },
+  { text: 'Criar tarefa', icon: '✅', prompt: 'Criar uma nova tarefa: ', category: 'create' },
+  { text: 'Minhas tarefas', icon: '📋', prompt: 'Mostre minhas tarefas pendentes', category: 'view' },
+  { text: 'Nova ideia', icon: '💡', prompt: 'Quero anotar uma ideia: ', category: 'create' },
+  { text: 'Lembrete', icon: '⏰', prompt: 'Me lembre de ', category: 'create' },
+  { text: 'Análise', icon: '📊', prompt: 'Como está minha produtividade esta semana?', category: 'analytics' },
+  { text: 'Priorizar', icon: '🎯', prompt: 'Me ajude a priorizar minhas tarefas', category: 'productivity' },
 ];
 
 interface ChatMessage {
@@ -36,17 +39,38 @@ interface APIResponse {
   error?: string;
 }
 
+interface ProactiveNotification {
+  id: string;
+  type: 'overdue' | 'deadline' | 'suggestion' | 'achievement';
+  title: string;
+  message: string;
+  priority: 'low' | 'medium' | 'high';
+  actionable?: boolean;
+}
+
 const AgentScreen: React.FC = () => {
   const { sessionId } = useSession();
   const [user] = useAuthState(auth);
   const { triggerRefresh } = useRefresh();
-  const [tasks, setTasks] = useState<any[]>([]);
+
+  // Data states
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [userContext, setUserContext] = useState<any>(null);
+
+  // Chat states
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [selectedModel, setSelectedModel] = useState(MODELS[0].id);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [executedActions, setExecutedActions] = useState<string[]>([]);
+
+  // Proactive features
+  const [notifications, setNotifications] = useState<ProactiveNotification[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -58,16 +82,89 @@ const AgentScreen: React.FC = () => {
     scrollToBottom();
   }, [messages]);
 
-  // Fetch tasks for context
+  // Fetch all data for context
   useEffect(() => {
-    const fetchTasks = async () => {
+    const fetchData = async () => {
       if (user?.uid) {
-        const allTasks = await getTasks();
-        setTasks(allTasks.filter((t: any) => t.userId === user.uid));
+        try {
+          const [allTasks, allHabits, context] = await Promise.all([
+            getTasks(),
+            getHabits(),
+            getUserContext(user.uid),
+          ]);
+
+          setTasks((allTasks as Task[]).filter((t: Task) => !t.completed));
+          setHabits(allHabits as Habit[]);
+          setUserContext(context);
+
+          // Generate proactive notifications
+          generateNotifications(allTasks as Task[]);
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        }
       }
     };
-    fetchTasks();
+    fetchData();
   }, [user?.uid, sessionId]);
+
+  // Generate proactive notifications based on tasks
+  const generateNotifications = (allTasks: Task[]) => {
+    const now = new Date();
+    const newNotifications: ProactiveNotification[] = [];
+
+    // Check for overdue tasks
+    const overdueTasks = allTasks.filter(t =>
+      !t.completed && t.dueDate && new Date(t.dueDate) < now
+    );
+
+    if (overdueTasks.length > 0) {
+      newNotifications.push({
+        id: 'overdue',
+        type: 'overdue',
+        title: 'Tarefas Atrasadas',
+        message: `Você tem ${overdueTasks.length} tarefa(s) atrasada(s)`,
+        priority: 'high',
+        actionable: true,
+      });
+    }
+
+    // Check for tasks due today
+    const todayTasks = allTasks.filter(t => {
+      if (!t.dueDate || t.completed) return false;
+      const dueDate = new Date(t.dueDate);
+      return dueDate.toDateString() === now.toDateString();
+    });
+
+    if (todayTasks.length > 0) {
+      newNotifications.push({
+        id: 'today',
+        type: 'deadline',
+        title: 'Tarefas para Hoje',
+        message: `${todayTasks.length} tarefa(s) vencem hoje`,
+        priority: 'medium',
+        actionable: true,
+      });
+    }
+
+    // Achievement notification
+    const completedToday = allTasks.filter(t => {
+      if (!t.completed) return false;
+      const createdDate = new Date(t.createdAt);
+      return createdDate.toDateString() === now.toDateString();
+    });
+
+    if (completedToday.length >= 5) {
+      newNotifications.push({
+        id: 'achievement',
+        type: 'achievement',
+        title: 'Parabéns! 🎉',
+        message: `Você completou ${completedToday.length} tarefas hoje!`,
+        priority: 'low',
+      });
+    }
+
+    setNotifications(newNotifications);
+  };
 
   // Execute actions from AI response
   const executeActions = async (actions: any[]) => {
@@ -85,6 +182,12 @@ const AgentScreen: React.FC = () => {
               createdAt: new Date().toISOString(),
               dueDate: action.data.dueDate,
               importance: action.data.importance || 'Med',
+              checklist: action.data.checklist?.map((item: string, idx: number) => ({
+                id: `cl_${idx}`,
+                content: item,
+                completed: false,
+              })),
+              isFocusOfDay: action.data.isFocusOfDay || false,
             };
             await addTask(newTask);
             executed.push(`✅ Tarefa "${action.data.title}" criada`);
@@ -102,8 +205,19 @@ const AgentScreen: React.FC = () => {
             await addNote({
               content: action.data.content,
               createdAt: new Date().toISOString(),
+              savedByAI: true,
             });
             executed.push(`📝 Nota salva`);
+            break;
+
+          case 'suggestion':
+            // Display suggestion in UI
+            executed.push(`💡 ${action.data.title}`);
+            break;
+
+          case 'insight':
+            // Display insight
+            executed.push(`📊 ${action.data.title}: ${action.data.metric}`);
             break;
         }
       } catch (error) {
@@ -114,8 +228,11 @@ const AgentScreen: React.FC = () => {
     if (executed.length > 0) {
       setExecutedActions(executed);
       triggerRefresh();
-      // Clear after 3 seconds
-      setTimeout(() => setExecutedActions([]), 3000);
+      // Refresh tasks
+      const allTasks = await getTasks();
+      setTasks((allTasks as Task[]).filter((t: Task) => !t.completed));
+      // Clear after 4 seconds
+      setTimeout(() => setExecutedActions([]), 4000);
     }
   };
 
@@ -144,6 +261,8 @@ const AgentScreen: React.FC = () => {
           })),
           model: selectedModel,
           tasks: tasks,
+          habits: habits,
+          userContext: userContext,
         }),
       });
 
@@ -198,7 +317,33 @@ const AgentScreen: React.FC = () => {
     inputRef.current?.focus();
   };
 
+  const handleNotificationClick = (notification: ProactiveNotification) => {
+    if (notification.actionable) {
+      switch (notification.type) {
+        case 'overdue':
+          handleSendMessage('Mostre minhas tarefas atrasadas e me ajude a priorizá-las');
+          break;
+        case 'deadline':
+          handleSendMessage('Quais tarefas vencem hoje?');
+          break;
+      }
+    }
+    setShowNotifications(false);
+  };
+
+  const dismissNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
   const getModelInfo = () => MODELS.find(m => m.id === selectedModel) || MODELS[0];
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'high': return 'text-red-400 bg-red-500/20 border-red-500/30';
+      case 'medium': return 'text-yellow-400 bg-yellow-500/20 border-yellow-500/30';
+      default: return 'text-green-400 bg-green-500/20 border-green-500/30';
+    }
+  };
 
   return (
     <div className="flex flex-col h-full bg-black">
@@ -208,10 +353,65 @@ const AgentScreen: React.FC = () => {
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
             <span className="text-white text-sm">V</span>
           </div>
-          <span className="text-white font-medium">Vectal</span>
+          <div>
+            <span className="text-white font-medium">Vectal</span>
+            <span className="text-xs text-gray-500 ml-2">Assistente de Tarefas</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Notifications */}
+          {notifications.length > 0 && (
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-all relative"
+                title="Notificações"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+                </svg>
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                  {notifications.length}
+                </span>
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 top-full mt-2 w-72 bg-[#1A1A1D] border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden">
+                  <div className="p-3 border-b border-white/10">
+                    <span className="text-white font-medium text-sm">Notificações</span>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto">
+                    {notifications.map((notification) => (
+                      <div
+                        key={notification.id}
+                        className={`p-3 border-b border-white/5 hover:bg-white/5 cursor-pointer transition-all ${getPriorityColor(notification.priority)}`}
+                        onClick={() => handleNotificationClick(notification)}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="font-medium text-sm">{notification.title}</p>
+                            <p className="text-xs opacity-80 mt-0.5">{notification.message}</p>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dismissNotification(notification.id);
+                            }}
+                            className="text-gray-500 hover:text-white p-1"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             onClick={handleNewChat}
             className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-all"
@@ -252,13 +452,29 @@ const AgentScreen: React.FC = () => {
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold text-white mb-2">Olá! Sou o Vectal 👋</h2>
-            <p className="text-gray-400 max-w-md mb-8">
-              Seu assistente de produtividade. Posso criar tarefas, lembretes, anotar ideias e muito mais.
+            <h2 className="text-2xl font-bold text-white mb-2">
+              {userContext?.name ? `Olá, ${userContext.name}! 👋` : 'Olá! Sou o Vectal 👋'}
+            </h2>
+            <p className="text-gray-400 max-w-md mb-2">
+              Seu assistente de produtividade inteligente. Posso criar tarefas, analisar sua produtividade, e muito mais.
             </p>
 
+            {/* Quick stats */}
+            {tasks.length > 0 && (
+              <div className="flex gap-4 mb-6 text-sm">
+                <div className="px-3 py-1.5 bg-purple-500/20 text-purple-400 rounded-lg">
+                  {tasks.length} tarefas pendentes
+                </div>
+                {tasks.filter(t => t.importance === 'High' || t.importance === 'Max').length > 0 && (
+                  <div className="px-3 py-1.5 bg-red-500/20 text-red-400 rounded-lg">
+                    {tasks.filter(t => t.importance === 'High' || t.importance === 'Max').length} urgentes
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Quick Actions Grid */}
-            <div className="grid grid-cols-2 gap-3 w-full max-w-md">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 w-full max-w-lg">
               {QUICK_SUGGESTIONS.map((suggestion, i) => (
                 <button
                   key={i}
@@ -292,7 +508,13 @@ const AgentScreen: React.FC = () => {
                           : 'bg-[#1A1A1D] text-white border border-white/10'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap">{message.content}</p>
+                      {message.role === 'assistant' ? (
+                        <div className="prose prose-invert prose-sm max-w-none">
+                          <ReactMarkdown>{message.content}</ReactMarkdown>
+                        </div>
+                      ) : (
+                        <p className="whitespace-pre-wrap">{message.content}</p>
+                      )}
                     </div>
 
                     {/* Inline Suggestions */}
@@ -347,7 +569,7 @@ const AgentScreen: React.FC = () => {
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Digite sua mensagem..."
+              placeholder="Digite sua mensagem... (ex: criar tarefa reunião amanhã às 14h)"
               className="flex-1 bg-transparent text-white placeholder-gray-500 focus:outline-none"
               disabled={isLoading}
             />
@@ -407,10 +629,15 @@ const AgentScreen: React.FC = () => {
               )}
             </div>
 
-            {/* Message count */}
-            <span className="text-xs text-gray-600">
-              {messages.length > 0 && `${messages.length} mensagens`}
-            </span>
+            {/* Message count and task stats */}
+            <div className="flex items-center gap-3 text-xs text-gray-600">
+              {tasks.length > 0 && (
+                <span className="text-purple-400/70">{tasks.length} tarefas</span>
+              )}
+              {messages.length > 0 && (
+                <span>{messages.length} mensagens</span>
+              )}
+            </div>
           </div>
         </div>
       </div>
