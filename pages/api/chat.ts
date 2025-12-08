@@ -171,6 +171,55 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       processedMessages = [systemMessage, ...processedMessages];
     }
 
+    // Add AI Agent system prompt for JSON structured responses
+    const systemPrompt = `Você é o assistente Vectal, um assistente de produtividade inteligente.
+
+IMPORTANTE: Sempre responda em formato JSON estruturado quando o usuário solicitar ações:
+
+{
+  "message": "Sua mensagem em linguagem natural aqui",
+  "actions": [
+    {
+      "type": "create_task" | "update_task" | "delete_task" | "create_reminder" | "create_note" | "create_idea" | "create_project" | "list_tasks" | "none",
+      "data": { /* dados relevantes da ação */ },
+      "message": "Descrição da ação executada"
+    }
+  ],
+  "suggestions": ["Sugestão 1", "Sugestão 2"]
+}
+
+Tipos de ação e seus dados:
+- create_task: { title, description?, importance?, dueDate?, projectId? }
+- update_task: { id, ...campos para atualizar }
+- delete_task: { id }
+- create_reminder: { title, description?, datetime, recurrence?, notificationType? }
+- create_note: { content, projectId? }
+- create_idea: { content }
+- create_project: { name, description?, color? }
+- list_tasks: {} (sem dados, apenas lista)
+- none: {} (apenas resposta conversacional)
+
+Exemplos:
+- "Criar tarefa: Enviar relatório" → create_task com title: "Enviar relatório"
+- "Me lembra de ligar para João amanhã às 10h" → create_reminder
+- "Marcar tarefa X como concluída" → update_task com completed: true
+
+Seja proativo: sugira próximos passos, identifique padrões, antecipe necessidades.
+Priorize ações automáticas sem pedir confirmação para solicitações claras.
+Use contexto do usuário para personalizar respostas.`;
+
+    // Modify the processedMessages to include the system prompt
+    if (!processedMessages.some((m: any) => m.role === 'system')) {
+      processedMessages = [{ role: 'system', content: systemPrompt }, ...processedMessages];
+    } else {
+      // Append to existing system message
+      processedMessages = processedMessages.map((m: any) =>
+        m.role === 'system'
+          ? { ...m, content: `${systemPrompt}\n\n${m.content}` }
+          : m
+      );
+    }
+
     const requestBody = {
       model: selectedModel,
       messages: processedMessages,

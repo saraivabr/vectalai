@@ -12,6 +12,8 @@ export interface Task {
   recurringDetails?: string; // Optional: e.g., "daily", "weekly"
   isFocusOfDay?: boolean; // NEW: Mark as focus of the day
   comments?: { id: string; content: string; createdAt: string }[]; // NEW: Task comments
+  assigneeId?: string; // User ID of assigned team member
+  teamId?: string; // Team this task belongs to
 }
 
 export interface Project {
@@ -496,6 +498,25 @@ export interface Habit {
   isArchived?: boolean;
 }
 
+export interface TeamMember {
+  id: string;
+  email: string;
+  name: string;
+  role: 'owner' | 'admin' | 'member';
+  joinedAt: string;
+  avatarUrl?: string;
+}
+
+export interface Team {
+  id?: string;
+  name: string;
+  description?: string;
+  ownerId: string;
+  members: TeamMember[];
+  color: string;
+  createdAt: string;
+}
+
 // CRUD for Habits
 export const getHabits = async () => {
   const snapshot = await getDocs(collection(db, 'habits'));
@@ -552,4 +573,47 @@ export const completeHabitForDate = async (id: string, date: string) => {
       longestStreak: Math.max(habit.longestStreak || 0, streak)
     });
   }
+};
+
+// CRUD for Teams
+export const getTeams = async () => {
+  const snapshot = await getDocs(collection(db, 'teams'));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+};
+
+export const addTeam = async (team: Team) => {
+  return await addDoc(collection(db, 'teams'), team);
+};
+
+export const updateTeam = async (id: string, data: Partial<Team>) => {
+  return await updateDoc(doc(db, 'teams', id), data);
+};
+
+export const deleteTeam = async (id: string) => {
+  return await deleteDoc(doc(db, 'teams', id));
+};
+
+export const getUserTeams = async (userId: string) => {
+  const teams = await getTeams() as Team[];
+  return teams.filter(t =>
+    t.ownerId === userId || t.members.some(m => m.id === userId)
+  );
+};
+
+export const addTeamMember = async (teamId: string, member: TeamMember) => {
+  const teams = await getTeams() as Team[];
+  const team = teams.find(t => t.id === teamId);
+  if (!team) return;
+
+  const updatedMembers = [...team.members, member];
+  await updateTeam(teamId, { members: updatedMembers });
+};
+
+export const removeTeamMember = async (teamId: string, memberId: string) => {
+  const teams = await getTeams() as Team[];
+  const team = teams.find(t => t.id === teamId);
+  if (!team) return;
+
+  const updatedMembers = team.members.filter(m => m.id !== memberId);
+  await updateTeam(teamId, { members: updatedMembers });
 };
