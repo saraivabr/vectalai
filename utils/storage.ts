@@ -477,3 +477,79 @@ export const getPendingReminders = async () => {
     r.status === 'pending' && new Date(r.datetime) <= now
   );
 };
+
+// Habit Interface
+export interface Habit {
+  id?: string;
+  name: string;
+  description?: string;
+  frequency: 'daily' | 'weekly' | 'custom';
+  customDays?: number[]; // 0-6 for Sunday-Saturday
+  targetCount: number; // times per frequency period
+  currentStreak: number;
+  longestStreak: number;
+  completedDates: string[]; // ISO date strings
+  color: string;
+  icon?: string;
+  userId: string;
+  createdAt: string;
+  isArchived?: boolean;
+}
+
+// CRUD for Habits
+export const getHabits = async () => {
+  const snapshot = await getDocs(collection(db, 'habits'));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+};
+
+export const addHabit = async (habit: Habit) => {
+  return await addDoc(collection(db, 'habits'), habit);
+};
+
+export const updateHabit = async (id: string, data: Partial<Habit>) => {
+  return await updateDoc(doc(db, 'habits', id), data);
+};
+
+export const deleteHabit = async (id: string) => {
+  return await deleteDoc(doc(db, 'habits', id));
+};
+
+export const completeHabitForDate = async (id: string, date: string) => {
+  const habits = await getHabits() as Habit[];
+  const habit = habits.find(h => h.id === id);
+  if (!habit) return;
+
+  const dateStr = new Date(date).toISOString().split('T')[0];
+  const completedDates = habit.completedDates || [];
+
+  if (completedDates.includes(dateStr)) {
+    // Already completed, remove it
+    const updated = completedDates.filter(d => d !== dateStr);
+    await updateHabit(id, { completedDates: updated });
+  } else {
+    // Add completion
+    const updated = [...completedDates, dateStr];
+
+    // Calculate streak
+    let streak = 1;
+    const sortedDates = updated.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+
+    for (let i = 1; i < sortedDates.length; i++) {
+      const prevDate = new Date(sortedDates[i - 1]);
+      const currDate = new Date(sortedDates[i]);
+      const diffDays = Math.floor((prevDate.getTime() - currDate.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (diffDays === 1) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+
+    await updateHabit(id, {
+      completedDates: updated,
+      currentStreak: streak,
+      longestStreak: Math.max(habit.longestStreak || 0, streak)
+    });
+  }
+};
