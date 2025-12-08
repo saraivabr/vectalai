@@ -436,3 +436,44 @@ export const setFocusOfDayTask = async (taskId: string): Promise<void> => {
   // Set new focus
   await updateTask(taskId, { isFocusOfDay: true });
 };
+
+// Reminder Interface
+export interface Reminder {
+  id?: string;
+  title: string;
+  description?: string;
+  datetime: string; // ISO datetime
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+  notificationType: 'push' | 'email' | 'both';
+  linkedTaskId?: string;
+  linkedProjectId?: string;
+  userId: string;
+  status: 'pending' | 'triggered' | 'dismissed';
+  createdAt: string;
+}
+
+// CRUD for Reminders
+export const getReminders = async () => {
+  const snapshot = await getDocs(collection(db, 'reminders'));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+};
+
+export const addReminder = async (reminder: Reminder) => {
+  return await addDoc(collection(db, 'reminders'), reminder);
+};
+
+export const updateReminder = async (id: string, data: Partial<Reminder>) => {
+  return await updateDoc(doc(db, 'reminders', id), data);
+};
+
+export const deleteReminder = async (id: string) => {
+  return await deleteDoc(doc(db, 'reminders', id));
+};
+
+export const getPendingReminders = async () => {
+  const reminders = await getReminders() as Reminder[];
+  const now = new Date();
+  return reminders.filter(r =>
+    r.status === 'pending' && new Date(r.datetime) <= now
+  );
+};

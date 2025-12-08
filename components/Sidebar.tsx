@@ -14,15 +14,15 @@ interface Chat {
 }
 
 interface SidebarProps {
-  currentView?: 'chat' | 'tasks' | 'notes' | 'memories';
-  onViewChange?: (view: 'chat' | 'tasks' | 'notes' | 'memories') => void;
+  // Props no longer needed for state control, but keeping for compatibility if passed
+  currentView?: string;
+  onViewChange?: (view: any) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = () => {} }) => {
+const Sidebar: React.FC<SidebarProps> = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [chats, setChats] = useState<Chat[]>([]);
-  const [activeSection, setActiveSection] = useState<'tasks' | 'stats' | 'habits' | 'memories'>('tasks');
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -124,6 +124,23 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
 
   const groupedChats = groupChatsByDate(chats);
 
+  // Helper to determine active state
+  const isActive = (path: string) => {
+    if (path === '/agent' && (router.pathname === '/agent' || router.pathname === '/')) return true;
+    return router.pathname.startsWith(path);
+  };
+
+  const menuItems = [
+    { label: 'Conversas', icon: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>, path: '/agent' },
+    { label: 'Tarefas', icon: <path d="M9 11l3 3L22 4"></path>, path: '/tasks', customIcon: <><rect x="3" y="5" width="6" height="6" rx="1"></rect><path d="m3 17 2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 12h8"></path><path d="M13 18h8"></path></> },
+    { label: 'Ideias', icon: <path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"></path>, path: '/ideas' },
+    { label: 'Workflows', icon: <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>, path: '/workflows' }, // Using Activity/Pulse icon as placeholder
+    { label: 'Projetos', icon: <path d="M20 7h-9"></path>, path: '/projects', customIcon: <><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path><path d="M2 10h20"></path></> },
+    { label: 'Hábitos', icon: <circle cx="12" cy="12" r="10"></circle>, path: '/habits', customIcon: <><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></> },
+    { label: 'Lembretes', icon: <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>, path: '/reminders', customIcon: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></> },
+    { label: 'Memórias', icon: <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>, path: '/memories' },
+  ];
+
   if (collapsed) {
     return (
       <div className="flex flex-col h-[100dvh] bg-[#09090B] border-r border-white/10 w-[60px] transition-all duration-200">
@@ -147,34 +164,29 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
 
         {/* Navigation Icons */}
         <div className="px-2 pt-2 space-y-1">
-          {/* All Tasks */}
-          <div className="group relative">
-            <button
-              onClick={() => { setActiveSection('tasks'); onViewChange('tasks'); }}
-              className={`w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 ${
-                activeSection === 'tasks' ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="5" width="6" height="6" rx="1"></rect>
-                <path d="m3 17 2 2 4-4"></path>
-                <path d="M13 6h8"></path>
-                <path d="M13 12h8"></path>
-                <path d="M13 18h8"></path>
-              </svg>
-            </button>
-            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Todas as Tarefas
+          {menuItems.map((item) => (
+            <div key={item.path} className="group relative">
+              <button
+                onClick={() => router.push(item.path)}
+                className={`w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 ${isActive(item.path) ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                  }`}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  {item.customIcon || item.icon}
+                </svg>
+              </button>
+              <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
+                {item.label}
+              </div>
             </div>
-          </div>
+          ))}
 
-          {/* Stats */}
+          {/* Stats Button (Modal) */}
           <div className="group relative">
             <button
               onClick={() => setShowStatsModal(true)}
-              className={`w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 ${
-                showStatsModal ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-              }`}
+              className={`w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 ${showStatsModal ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                }`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M13 17V9"></path>
@@ -188,73 +200,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
             </div>
           </div>
 
-          {/* Habits */}
-          <div className="group relative">
-            <button
-              onClick={() => setActiveSection('habits')}
-              className={`w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 ${
-                activeSection === 'habits' ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <circle cx="12" cy="12" r="6"></circle>
-                <circle cx="12" cy="12" r="2"></circle>
-              </svg>
-            </button>
-            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Hábitos
-            </div>
-          </div>
-
-          {/* Notes & Memories */}
-          <div className="group relative">
-            <button
-              onClick={() => { setActiveSection('memories'); onViewChange('memories'); }}
-              className={`w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 ${
-                activeSection === 'memories' ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-              </svg>
-            </button>
-            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Notas e Memórias
-            </div>
-          </div>
-
-          {/* Projects */}
-          <div className="group relative">
-            <button
-              onClick={() => router.push('/projects')}
-              className="w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 text-gray-400 hover:bg-white/5 hover:text-white"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
-                <path d="M2 10h20"></path>
-              </svg>
-            </button>
-            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Projetos
-            </div>
-          </div>
-
-          {/* Chats */}
-          <div className="group relative">
-            <button
-              onClick={() => onViewChange('chat')}
-              className="w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 text-gray-400 hover:bg-white/5 hover:text-white"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"></path>
-              </svg>
-            </button>
-            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Conversas
-            </div>
-          </div>
         </div>
 
         {/* User Avatar at Bottom */}
@@ -310,30 +255,26 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
       </div>
 
       {/* Navigation */}
-      <div className="px-2 pt-2 mb-1">
-        <button
-          onClick={() => { setActiveSection('tasks'); onViewChange('tasks'); }}
-          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
-            activeSection === 'tasks' ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-          }`}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="5" width="6" height="6" rx="1"></rect>
-            <path d="m3 17 2 2 4-4"></path>
-            <path d="M13 6h8"></path>
-            <path d="M13 12h8"></path>
-            <path d="M13 18h8"></path>
-          </svg>
-          <span>Todas as Tarefas</span>
-        </button>
-      </div>
+      <div className="px-2 pt-2 mb-1 space-y-1">
 
-      <div className="px-2 mb-1">
+        {menuItems.map((item) => (
+          <button
+            key={item.path}
+            onClick={() => router.push(item.path)}
+            className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${isActive(item.path) ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+              }`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              {item.customIcon || item.icon}
+            </svg>
+            <span>{item.label}</span>
+          </button>
+        ))}
+
         <button
           onClick={() => setShowStatsModal(true)}
-          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
-            showStatsModal ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-          }`}
+          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${showStatsModal ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+            }`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M13 17V9"></path>
@@ -343,36 +284,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
           </svg>
           <span>Estatísticas</span>
         </button>
-      </div>
 
-      <div className="px-2 mb-1">
-        <button
-          onClick={() => setActiveSection('habits')}
-          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
-            activeSection === 'habits' ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-          }`}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <circle cx="12" cy="12" r="6"></circle>
-            <circle cx="12" cy="12" r="2"></circle>
-          </svg>
-          <span>Hábitos</span>
-        </button>
-      </div>
-
-      <div className="px-2 mb-1">
-        <button
-          onClick={() => { setActiveSection('memories'); onViewChange('memories'); }}
-          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
-            activeSection === 'memories' ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
-          }`}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-          </svg>
-          <span>Notas e Memórias</span>
-        </button>
       </div>
 
       {/* Projects Section */}
