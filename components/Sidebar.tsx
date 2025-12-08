@@ -139,6 +139,8 @@ const Sidebar: React.FC<SidebarProps> = () => {
     { label: 'Hábitos', icon: <circle cx="12" cy="12" r="10"></circle>, path: '/habits', customIcon: <><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></> },
     { label: 'Lembretes', icon: <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>, path: '/reminders', customIcon: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></> },
     { label: 'Memórias', icon: <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>, path: '/memories' },
+    { label: 'Equipes', icon: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>, path: '/teams', customIcon: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></> },
+    { label: 'Estatísticas', icon: <path d="M13 17V9"></path>, path: '/stats', customIcon: <><path d="M13 17V9"></path><path d="M18 17V5"></path><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M8 17v-3"></path></> },
   ];
 
   if (collapsed) {
