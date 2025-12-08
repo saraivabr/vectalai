@@ -34,6 +34,33 @@ export interface Idea {
   createdAt: string;
 }
 
+export interface Memory {
+  id?: string;
+  content: string;
+  type: 'note' | 'memory';
+  createdAt: string;
+  isPinned: boolean;
+  savedByAI: boolean;
+  projectId?: string;
+}
+
+export interface UserContext {
+  id?: string;
+  userId: string;
+  name?: string;
+  workingHours?: string;
+  timezone?: string;
+  preferences?: {
+    language?: string;
+    workStyle?: string;
+    priorities?: string;
+    communicationStyle?: string;
+    [key: string]: any;
+  };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 
 import { db, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from './firebase-db';
 
@@ -95,4 +122,69 @@ export const updateIdea = async (id: string, data: Partial<Idea>) => {
 };
 export const deleteIdea = async (id: string) => {
   return await deleteDoc(doc(db, 'ideas', id));
+};
+
+// Firestore CRUD for Memories
+export const getMemories = async () => {
+  const snapshot = await getDocs(collection(db, 'memories'));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+};
+export const addMemory = async (memory: Memory) => {
+  return await addDoc(collection(db, 'memories'), memory);
+};
+export const updateMemory = async (id: string, data: Partial<Memory>) => {
+  return await updateDoc(doc(db, 'memories', id), data);
+};
+export const deleteMemory = async (id: string) => {
+  return await deleteDoc(doc(db, 'memories', id));
+};
+export const pinMemory = async (id: string, isPinned: boolean) => {
+  return await updateDoc(doc(db, 'memories', id), { isPinned });
+};
+export const getMemoriesByType = async (type: 'note' | 'memory') => {
+  const snapshot = await getDocs(collection(db, 'memories'));
+  return snapshot.docs
+    .map(doc => ({ id: doc.id, ...doc.data() }))
+    .filter((memory: any) => memory.type === type);
+};
+
+// Firestore CRUD for UserContext
+export const getUserContext = async (userId: string): Promise<UserContext | null> => {
+  try {
+    const snapshot = await getDocs(collection(db, 'userContext'));
+    const contexts = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as UserContext[];
+    const userContextDoc = contexts.find(ctx => ctx.userId === userId);
+    return userContextDoc || null;
+  } catch (error) {
+    console.error('Error getting user context:', error);
+    return null;
+  }
+};
+
+export const updateUserContext = async (userId: string, data: Partial<UserContext>) => {
+  try {
+    const snapshot = await getDocs(collection(db, 'userContext'));
+    const contexts = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as UserContext[];
+    const existingContext = contexts.find(ctx => ctx.userId === userId);
+
+    const contextData = {
+      ...data,
+      userId,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (existingContext && existingContext.id) {
+      // Update existing context
+      return await updateDoc(doc(db, 'userContext', existingContext.id), contextData);
+    } else {
+      // Create new context
+      return await addDoc(collection(db, 'userContext'), {
+        ...contextData,
+        createdAt: new Date().toISOString(),
+      });
+    }
+  } catch (error) {
+    console.error('Error updating user context:', error);
+    throw error;
+  }
 };

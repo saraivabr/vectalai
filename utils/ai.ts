@@ -11,6 +11,7 @@ export const sendChatMessage = async (
     projects?: any[];
     notes?: any[];
     ideas?: any[];
+    userContext?: any;
   },
   modelId?: string
 ): Promise<string> => {
@@ -26,6 +27,32 @@ export const sendChatMessage = async (
 
     if (mode === 'chat' && userData) {
       let contextString = '';
+
+      // Add user context first (personal preferences and working style)
+      if (userData.userContext) {
+        contextString += '\n\nUser Profile:';
+        if (userData.userContext.name) {
+          contextString += `\n- Name: ${userData.userContext.name}`;
+        }
+        if (userData.userContext.workingHours) {
+          contextString += `\n- Working Hours: ${userData.userContext.workingHours}`;
+        }
+        if (userData.userContext.timezone) {
+          contextString += `\n- Timezone: ${userData.userContext.timezone}`;
+        }
+        if (userData.userContext.preferences) {
+          if (userData.userContext.preferences.workStyle) {
+            contextString += `\n- Work Style: ${userData.userContext.preferences.workStyle}`;
+          }
+          if (userData.userContext.preferences.priorities) {
+            contextString += `\n- Priorities: ${userData.userContext.preferences.priorities}`;
+          }
+          if (userData.userContext.preferences.communicationStyle) {
+            contextString += `\n- Communication Style: ${userData.userContext.preferences.communicationStyle}`;
+          }
+        }
+      }
+
       if (userData.tasks && userData.tasks.length > 0) {
         contextString += `\n\nUser's current tasks: ${JSON.stringify(userData.tasks)}`;
       }

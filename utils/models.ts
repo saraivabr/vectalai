@@ -1,13 +1,8 @@
 // OpenRouter model selection
 export const MODELS = [
-  { name: 'DeepSeek R1', id: 'deepseek/deepseek-r1-0528', locked: false },
-  { name: 'Claude 3.5 Sonnet', id: 'anthropic/claude-3.5-sonnet', locked: false },
-  { name: 'GPT-4o', id: 'openai/gpt-4o', locked: false },
-  { name: 'GPT-4o Mini', id: 'openai/gpt-4o-mini', locked: false },
-  { name: 'Gemini 2.0 Flash', id: 'google/gemini-2.0-flash-exp:free', locked: false },
-  { name: 'Llama 3.3 70B', id: 'meta-llama/llama-3.3-70b-instruct', locked: false },
-  { name: 'Mistral Large', id: 'mistralai/mistral-large-2411', locked: false },
-  { name: 'Qwen 2.5 72B', id: 'qwen/qwen-2.5-72b-instruct', locked: false },
+  { name: 'Claude Haiku 4.5', displayName: 'Claude Haiku 4.5', id: 'anthropic/claude-3.5-haiku', locked: false },
+  { name: 'Claude Sonnet 4', displayName: 'Claude Sonnet 4', id: 'anthropic/claude-sonnet-4-20250514', locked: false },
+  { name: 'Claude Opus 4', displayName: 'Claude Opus 4', id: 'anthropic/claude-opus-4-20250514', locked: false },
 ];
 
 export function getAvailableModels() {

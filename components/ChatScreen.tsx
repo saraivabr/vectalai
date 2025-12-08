@@ -5,14 +5,17 @@ import {
   getTasks, addTask, updateTask, deleteTask,
   getProjects, addProject, updateProject, deleteProject,
   getNotes, addNote, updateNote, deleteNote,
-  getIdeas, addIdea, updateIdea, deleteIdea
+  getIdeas, addIdea, updateIdea, deleteIdea,
+  getUserContext
 } from '../utils/storage';
+import { auth } from '../utils/firebase';
 import Button from './UI/Button';
 import { copyToClipboard } from '../utils/clipboard';
 import { useRefresh } from '../contexts/RefreshContext';
 import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { MODELS } from '../utils/models';
 
 interface ChatScreenProps {}
 
@@ -22,19 +25,16 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [currentMode, setCurrentMode] = useState<'chat' | 'agent' | 'deep-research'>('chat');
   const [showModelDropdown, setShowModelDropdown] = useState(false);
-  const [selectedModel, setSelectedModel] = useState('GPT 4.1');
-  const models = [
-    { name: 'GPT 4.1', displayName: 'GPT 4.1', id: 'openai/gpt-4o', locked: false },
-    { name: 'DeepSeek R1', displayName: 'DeepSeek R1', id: 'deepseek/deepseek-r1-0528', locked: false },
-    { name: 'Claude 3.5 Sonnet', displayName: 'Claude 3.5 Sonnet', id: 'anthropic/claude-3.5-sonnet', locked: false },
-    { name: 'GPT-4o Mini', displayName: 'GPT-4o Mini', id: 'openai/gpt-4o-mini', locked: false },
-    { name: 'Gemini 2.0 Flash', displayName: 'Gemini 2.0 Flash', id: 'google/gemini-2.0-flash-exp:free', locked: false },
-    { name: 'Llama 3.3 70B', displayName: 'Llama 3.3 70B', id: 'meta-llama/llama-3.3-70b-instruct', locked: false },
-    { name: 'Mistral Large', displayName: 'Mistral Large', id: 'mistralai/mistral-large-2411', locked: false },
-    { name: 'Qwen 2.5 72B', displayName: 'Qwen 2.5 72B', id: 'qwen/qwen-2.5-72b-instruct', locked: false },
-  ];
+  const [selectedModel, setSelectedModel] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('selectedModel');
+      return saved || 'Claude Haiku 4.5';
+    }
+    return 'Claude Haiku 4.5';
+  });
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { triggerRefresh } = useRefresh();
+  const [hasShownProactiveMessage, setHasShownProactiveMessage] = useState(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -118,15 +118,17 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       assistantResponseContent = await handleAgentCommand(inputMessage);
     } else {
       try {
-        const [tasks, projects, notes, ideas] = await Promise.all([
+        const user = auth.currentUser;
+        const [tasks, projects, notes, ideas, userContext] = await Promise.all([
           getTasks(),
           getProjects(),
           getNotes(),
-          getIdeas()
+          getIdeas(),
+          user ? getUserContext(user.uid) : Promise.resolve(null)
         ]);
-        const userData = { tasks, projects, notes, ideas };
-        const currentModel = models.find(m => m.name === selectedModel);
-        const modelId = currentModel?.id || 'deepseek/deepseek-r1-0528';
+        const userData = { tasks, projects, notes, ideas, userContext };
+        const currentModel = MODELS.find(m => m.name === selectedModel);
+        const modelId = currentModel?.id || 'anthropic/claude-3.5-haiku';
         const response = await sendChatMessage(inputMessage, "chat", userData, modelId);
         assistantResponseContent = response;
       } catch (error) {
@@ -156,6 +158,83 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     scrollToBottom();
   }, [messages]);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('selectedModel', selectedModel);
+    }
+  }, [selectedModel]);
+
+  // Proactive agent: Suggest tasks when chat loads
+  useEffect(() => {
+    const showProactiveMessage = async () => {
+      if (!hasShownProactiveMessage && messages.length === 0) {
+        setHasShownProactiveMessage(true);
+        setIsLoading(true);
+
+        try {
+          const tasks = await getTasks() as Task[];
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          // Filter overdue tasks
+          const overdueTasks = tasks.filter((task) => {
+            if (!task.dueDate || task.completed) return false;
+            const dueDate = new Date(task.dueDate);
+            dueDate.setHours(0, 0, 0, 0);
+            return dueDate < today;
+          });
+
+          // Filter tasks due today
+          const tasksDueToday = tasks.filter((task) => {
+            if (!task.dueDate || task.completed) return false;
+            const dueDate = new Date(task.dueDate);
+            dueDate.setHours(0, 0, 0, 0);
+            return dueDate.getTime() === today.getTime();
+          });
+
+          // Filter high priority tasks
+          const highPriorityTasks = tasks.filter((task) => {
+            return !task.completed && (task.importance === 'High' || task.importance === 'Max');
+          });
+
+          let proactiveMessage = '';
+          let suggestedTask: Task | null = null;
+
+          // Priority: overdue > high priority > due today
+          if (overdueTasks.length > 0) {
+            suggestedTask = overdueTasks[0];
+            const daysPastDue = Math.floor((today.getTime() - new Date(suggestedTask.dueDate!).getTime()) / (1000 * 60 * 60 * 24));
+            proactiveMessage = `Olá! Vamos começar com **${suggestedTask.title}** — esta tarefa está atrasada há ${daysPastDue} dia${daysPastDue > 1 ? 's' : ''}. ${suggestedTask.description || 'Vamos colocá-la em dia!'}`;
+          } else if (highPriorityTasks.length > 0) {
+            suggestedTask = highPriorityTasks[0];
+            proactiveMessage = `Olá! Vamos começar com **${suggestedTask.title}** — esta é uma tarefa de alta prioridade. ${suggestedTask.description || 'Vamos fazer progresso nela!'}`;
+          } else if (tasksDueToday.length > 0) {
+            suggestedTask = tasksDueToday[0];
+            proactiveMessage = `Olá! Vamos começar com **${suggestedTask.title}** — esta tarefa vence hoje. ${suggestedTask.description || 'Vamos completá-la!'}`;
+          } else if (tasks.filter((t: Task) => !t.completed).length > 0) {
+            const incompleteTasks = tasks.filter((t: Task) => !t.completed);
+            suggestedTask = incompleteTasks[0];
+            proactiveMessage = `Olá! Vamos começar com **${suggestedTask.title}**. ${suggestedTask.description || 'Como posso ajudá-lo com esta tarefa?'}`;
+          } else {
+            proactiveMessage = 'Olá! Você está em dia com suas tarefas. Como posso ajudá-lo hoje?';
+          }
+
+          const newAssistantMessage: ChatMessage = {
+            role: 'assistant',
+            content: proactiveMessage
+          };
+          setMessages([newAssistantMessage]);
+        } catch (error) {
+          console.error('Error generating proactive message:', error);
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    showProactiveMessage();
+  }, [hasShownProactiveMessage, messages.length]);
+
   return (
     <div className="flex flex-col h-full bg-[#0A0A0B] text-white w-full flex-grow overflow-hidden">
       {/* Messages Area */}
@@ -184,7 +263,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                 ) : (
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
-                      <span className="text-xs font-semibold text-purple-400 uppercase tracking-wider">PROACTIVE AGENT</span>
+                      <span className="text-xs font-semibold bg-gradient-to-r from-green-500 to-teal-500 text-white px-3 py-1 rounded-full uppercase tracking-wider">PROACTIVE AGENT</span>
                     </div>
                     <div className="group relative">
                       <div className="prose prose-invert max-w-none">
@@ -211,28 +290,29 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                           {message.content}
                         </ReactMarkdown>
                       </div>
-                      <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center space-x-2">
-                        <button
-                          onClick={() => copyToClipboard(message.content)}
-                          className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-                          title="Copy"
-                        >
-                          <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <rect x="9" y="9" width="13" height="13" rx="2" strokeWidth="2"/>
-                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/>
-                          </svg>
-                        </button>
-                        <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs up">
-                          <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
-                          </svg>
-                        </button>
-                        <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs down">
-                          <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
-                          </svg>
-                        </button>
-                      </div>
+                    </div>
+                    {/* Reaction buttons below AI message */}
+                    <div className="flex items-center space-x-2 mt-2">
+                      <button
+                        onClick={() => copyToClipboard(message.content)}
+                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        title="Copy"
+                      >
+                        <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <rect x="9" y="9" width="13" height="13" rx="2" strokeWidth="2"/>
+                          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/>
+                        </svg>
+                      </button>
+                      <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs up">
+                        <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
+                        </svg>
+                      </button>
+                      <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs down">
+                        <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                        </svg>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -278,7 +358,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
               </button>
               {showModelDropdown && (
                 <div className="absolute bottom-12 right-0 w-56 rounded-xl bg-[#1A1A1B] border border-white/10 shadow-2xl z-50 overflow-hidden">
-                  {models.map((model) => (
+                  {MODELS.map((model) => (
                     <div
                       key={model.name}
                       className={`flex items-center px-4 py-3 text-sm cursor-pointer transition-all ${

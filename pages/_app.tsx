@@ -5,6 +5,7 @@ import '../styles/components.css';
 import Sidebar from '../components/Sidebar';
 import RightSidebar from '../components/RightSidebar';
 import ChatScreen from '../components/ChatScreen';
+import UserContext from '../components/UserContext';
 import { RefreshProvider } from '../contexts/RefreshContext';
 import { SessionProvider } from '../contexts/SessionContext';
 // import AuthScreen from '../components/AuthScreen'; // Disabled auth
@@ -21,7 +22,7 @@ export default function App(props: AppProps) {
 function AppContent({ Component, pageProps, router }: AppProps) {
   const [loading, setLoading] = React.useState(true);
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
-  const [currentView, setCurrentView] = React.useState<'chat' | 'tasks'>('chat');
+  const [currentView, setCurrentView] = React.useState<'chat' | 'tasks' | 'notes' | 'memories'>('chat');
 
   React.useEffect(() => {
     import('../utils/firebase').then(({ auth }) => {
@@ -57,6 +58,7 @@ function AppContent({ Component, pageProps, router }: AppProps) {
   }
 
   const TasksList = require('../components/TasksList').default;
+  const NotesTimeline = require('../components/NotesTimeline').default;
 
   return (
     <SessionProvider>
@@ -69,6 +71,9 @@ function AppContent({ Component, pageProps, router }: AppProps) {
 
           {/* Main Content Area */}
           <div className="flex-1 flex flex-col bg-[#09090B]">
+            {/* User Context Dropdown */}
+            <UserContext />
+
             {/* Header with Toggle */}
             <div className="flex items-center justify-center h-16 border-b border-white/10">
               <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
@@ -92,16 +97,24 @@ function AppContent({ Component, pageProps, router }: AppProps) {
                 >
                   tasks
                 </button>
+                <button
+                  onClick={() => setCurrentView('notes')}
+                  className={`px-6 py-2 rounded-lg text-sm font-medium transition-all ${
+                    currentView === 'notes'
+                      ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-lg'
+                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  notes
+                </button>
               </div>
             </div>
 
             {/* Content */}
             <div className="flex-1 overflow-auto">
-              {currentView === 'chat' ? (
-                <ChatScreen />
-              ) : (
-                <TasksList />
-              )}
+              {currentView === 'chat' && <ChatScreen />}
+              {currentView === 'tasks' && <TasksList />}
+              {currentView === 'notes' && <NotesTimeline />}
             </div>
           </div>
 
