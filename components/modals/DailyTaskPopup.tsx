@@ -1,0 +1,229 @@
+// components/modals/DailyTaskPopup.tsx
+import React, { useState, useEffect } from 'react';
+import { Task, Project, getProjects, updateTask } from '../../utils/storage';
+import { X, CheckCircle, Edit, Clock, Bell, Users, MessageSquare, Calendar, Flag, ChevronRight } from 'lucide-react';
+
+interface DailyTaskPopupProps {
+  task: Task;
+  onClose: () => void;
+  onComplete: () => void;
+  onEdit?: () => void;
+  onAddReminder?: () => void;
+  onDelegate?: () => void;
+}
+
+const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
+  task,
+  onClose,
+  onComplete,
+  onEdit,
+  onAddReminder,
+  onDelegate
+}) => {
+  const [project, setProject] = useState<Project | null>(null);
+  const [comment, setComment] = useState('');
+  const [subtasks, setSubtasks] = useState(task.checklist || []);
+
+  useEffect(() => {
+    async function fetchProject() {
+      if (task.projectId) {
+        const projects = await getProjects() as Project[];
+        const found = projects.find((p: Project) => p.id === task.projectId);
+        setProject(found || null);
+      }
+    }
+    fetchProject();
+  }, [task.projectId]);
+
+  const toggleSubtask = async (subtaskId: string) => {
+    const updated = subtasks.map(s =>
+      s.id === subtaskId ? { ...s, completed: !s.completed } : s
+    );
+    setSubtasks(updated);
+    await updateTask(task.id, { checklist: updated });
+  };
+
+  const completedSubtasks = subtasks.filter(s => s.completed).length;
+  const totalSubtasks = subtasks.length;
+  const progress = totalSubtasks > 0 ? (completedSubtasks / totalSubtasks) * 100 : 0;
+
+  const getPriorityColor = (importance?: Task['importance']) => {
+    switch (importance) {
+      case 'Max': return 'text-red-500 bg-red-500/10 border-red-500/30';
+      case 'High': return 'text-orange-500 bg-orange-500/10 border-orange-500/30';
+      case 'Med': return 'text-yellow-500 bg-yellow-500/10 border-yellow-500/30';
+      case 'Low': return 'text-blue-500 bg-blue-500/10 border-blue-500/30';
+      case 'Min': return 'text-gray-500 bg-gray-500/10 border-gray-500/30';
+      default: return 'text-gray-500 bg-gray-500/10 border-gray-500/30';
+    }
+  };
+
+  const formatDate = (dateStr?: string) => {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && !task.completed;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-2xl mx-4 rounded-2xl bg-neutral-900 border border-neutral-800 shadow-2xl animate-scale-in overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-neutral-800">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
+              <Flag size={20} className="text-white" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Foco do Dia</h2>
+              <p className="text-sm text-neutral-400">Tarefa prioritária</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-all"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Task Details */}
+        <div className="p-6 space-y-6">
+          {/* Title and Status */}
+          <div>
+            <h3 className="text-2xl font-bold text-white mb-2">{task.title}</h3>
+            <div className="flex items-center gap-3 flex-wrap">
+              {task.importance && (
+                <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getPriorityColor(task.importance)}`}>
+                  {task.importance === 'Max' ? 'Máxima' :
+                   task.importance === 'High' ? 'Alta' :
+                   task.importance === 'Med' ? 'Média' :
+                   task.importance === 'Low' ? 'Baixa' : 'Mínima'}
+                </span>
+              )}
+              {task.dueDate && (
+                <span className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${
+                  isOverdue ? 'text-red-400 bg-red-500/10 border-red-500/30' : 'text-neutral-400 bg-neutral-800 border-neutral-700'
+                }`}>
+                  <Calendar size={12} />
+                  {formatDate(task.dueDate)}
+                  {isOverdue && ' (Atrasada)'}
+                </span>
+              )}
+              {project && (
+                <span
+                  className="px-3 py-1 rounded-full text-xs font-medium border border-neutral-700"
+                  style={{ color: project.color || '#888' }}
+                >
+                  {project.name}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Description */}
+          {task.description && (
+            <div className="p-4 rounded-xl bg-neutral-800/50 border border-neutral-700/50">
+              <p className="text-neutral-300 text-sm leading-relaxed">{task.description}</p>
+            </div>
+          )}
+
+          {/* Subtasks/Microtasks */}
+          {subtasks.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-medium text-neutral-400">Subtarefas</h4>
+                <span className="text-xs text-neutral-500">{completedSubtasks}/{totalSubtasks}</span>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="h-1.5 rounded-full bg-neutral-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-purple-500 to-blue-500 transition-all duration-300"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {subtasks.map(subtask => (
+                  <button
+                    key={subtask.id}
+                    onClick={() => toggleSubtask(subtask.id)}
+                    className="w-full flex items-center gap-3 p-3 rounded-lg bg-neutral-800/50 hover:bg-neutral-800 transition-all group"
+                  >
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                      subtask.completed
+                        ? 'bg-gradient-to-r from-purple-500 to-blue-500'
+                        : 'border-2 border-neutral-600 group-hover:border-purple-500'
+                    }`}>
+                      {subtask.completed && (
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    <span className={`flex-1 text-left text-sm ${
+                      subtask.completed ? 'text-neutral-500 line-through' : 'text-neutral-200'
+                    }`}>
+                      {subtask.content}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Comment Section */}
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium text-neutral-400 flex items-center gap-2">
+              <MessageSquare size={14} />
+              Comentário rápido
+            </h4>
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Adicione um comentário sobre o andamento..."
+              className="w-full p-3 rounded-xl bg-neutral-800/50 border border-neutral-700/50 text-neutral-200 placeholder-neutral-500 text-sm resize-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
+              rows={2}
+            />
+          </div>
+
+          {/* Quick Actions */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button
+              onClick={onComplete}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-gradient-to-r from-green-500 to-emerald-500 text-white font-medium hover:opacity-90 transition-all"
+            >
+              <CheckCircle size={18} />
+              <span className="text-sm">Concluir</span>
+            </button>
+            <button
+              onClick={onEdit}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all"
+            >
+              <Edit size={18} />
+              <span className="text-sm">Editar</span>
+            </button>
+            <button
+              onClick={onAddReminder}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all"
+            >
+              <Bell size={18} />
+              <span className="text-sm">Lembrete</span>
+            </button>
+            <button
+              onClick={onDelegate}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all"
+            >
+              <Users size={18} />
+              <span className="text-sm">Delegar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DailyTaskPopup;

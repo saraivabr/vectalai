@@ -10,6 +10,8 @@ export interface Task {
   projectId?: string; // Optional: ID of associated project
   recurring?: boolean; // Optional
   recurringDetails?: string; // Optional: e.g., "daily", "weekly"
+  isFocusOfDay?: boolean; // NEW: Mark as focus of the day
+  comments?: { id: string; content: string; createdAt: string }[]; // NEW: Task comments
 }
 
 export interface Project {
@@ -385,4 +387,52 @@ export const updateDayStreak = async (userId: string) => {
       dayStreak: newStreak,
     });
   }
+};
+
+// Focus of Day Task Management
+export const getFocusOfDayTask = async (): Promise<Task | null> => {
+  const tasks = await getTasks() as Task[];
+
+  // First, check for explicitly set focus of day
+  const focusTask = tasks.find(t => t.isFocusOfDay && !t.completed);
+  if (focusTask) return focusTask;
+
+  // Otherwise, get highest priority incomplete task
+  const incompleteTasks = tasks.filter(t => !t.completed);
+  if (incompleteTasks.length === 0) return null;
+
+  // Sort by priority and due date
+  const priorityOrder = { 'Max': 1, 'High': 2, 'Med': 3, 'Low': 4, 'Min': 5 };
+
+  incompleteTasks.sort((a, b) => {
+    const aPriority = priorityOrder[a.importance || 'Med'] || 3;
+    const bPriority = priorityOrder[b.importance || 'Med'] || 3;
+
+    if (aPriority !== bPriority) return aPriority - bPriority;
+
+    // If same priority, sort by due date (earlier first)
+    if (a.dueDate && b.dueDate) {
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    }
+    if (a.dueDate) return -1;
+    if (b.dueDate) return 1;
+
+    return 0;
+  });
+
+  return incompleteTasks[0] || null;
+};
+
+export const setFocusOfDayTask = async (taskId: string): Promise<void> => {
+  const tasks = await getTasks() as Task[];
+
+  // Clear previous focus
+  for (const task of tasks) {
+    if (task.isFocusOfDay && task.id !== taskId) {
+      await updateTask(task.id, { isFocusOfDay: false });
+    }
+  }
+
+  // Set new focus
+  await updateTask(taskId, { isFocusOfDay: true });
 };
