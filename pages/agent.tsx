@@ -1,16 +1,12 @@
 import React from 'react';
-// import Sidebar from '../components/Sidebar'; // Removed as per user request
 import AgentScreen from '../components/AgentScreen';
 
 const Agent: React.FC = () => {
   return (
-    <>
-      <h1 className="text-3xl font-bold mb-6">Agente IA</h1>
-      <div className="h-[calc(100vh-8rem)]">
-        <AgentScreen />
-      </div>
-    </>
+    <div className="h-[calc(100vh-2rem)] -mx-4 -mt-4 md:-mx-6 md:-mt-6">
+      <AgentScreen />
+    </div>
   );
 };
 
-export default Agent; 
+export default Agent;

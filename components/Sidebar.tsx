@@ -140,12 +140,11 @@ const Sidebar: React.FC<SidebarProps> = () => {
     { label: 'Lembretes', icon: <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>, path: '/reminders', customIcon: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></> },
     { label: 'Memórias', icon: <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>, path: '/memories' },
     { label: 'Equipes', icon: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>, path: '/teams', customIcon: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></> },
-    { label: 'Estatísticas', icon: <path d="M13 17V9"></path>, path: '/stats', customIcon: <><path d="M13 17V9"></path><path d="M18 17V5"></path><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M8 17v-3"></path></> },
   ];
 
   if (collapsed) {
     return (
-      <div className="flex flex-col h-[100dvh] bg-[#09090B] border-r border-white/10 w-[60px] transition-all duration-200">
+      <div className="flex flex-col h-[100dvh] bg-black border-r border-white/10 w-[60px] transition-all duration-200">
         {/* Header - Logo Icon */}
         <div className="flex items-center justify-center h-12 border-b border-white/10">
           <div className="group relative">
@@ -233,7 +232,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
   }
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-[#09090B] border-r border-white/10 w-[260px] transition-all duration-200">
+    <div className="flex flex-col h-[100dvh] bg-black border-r border-white/10 w-[260px] transition-all duration-200">
       {/* Header */}
       <div className="flex items-center h-12 px-2 border-b border-white/10 justify-between">
         <div className="flex items-center gap-2">
@@ -263,7 +262,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${isActive(item.path) ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+            className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${isActive(item.path) ? 'bg-[#232323] text-white font-medium' : 'text-gray-400 hover:bg-[#232323] hover:text-white'
               }`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

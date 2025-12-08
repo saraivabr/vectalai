@@ -19,7 +19,7 @@ import remarkGfm from 'remark-gfm';
 import { MODELS } from '../utils/models';
 import ModelSelector from './ModelSelector';
 
-interface ChatScreenProps {}
+interface ChatScreenProps { }
 
 const ChatScreen: React.FC<ChatScreenProps> = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -49,6 +49,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     const lowerCommand = command.toLowerCase();
     let agentResponse = '';
 
+    // Helper: Generate clarification for ambiguous updates
     const generateClarificationMessage = async (itemType: string, searchTerm: string) => {
       let items: any[] = [];
       if (itemType === 'task') items = await getTasks();
@@ -58,8 +59,8 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
 
       const matchingItems = items.filter((item: any) => {
         const content = itemType === 'task' ? item.title :
-                       itemType === 'project' ? item.name :
-                       item.content;
+          itemType === 'project' ? item.name :
+            item.content;
         return content.toLowerCase().includes(searchTerm.toLowerCase());
       });
 
@@ -70,19 +71,50 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       if (matchingItems.length === 1) {
         const item = matchingItems[0];
         const content = itemType === 'task' ? (item as any).title :
-                       itemType === 'project' ? (item as any).name :
-                       (item as any).content;
+          itemType === 'project' ? (item as any).name :
+            (item as any).content;
         return `Encontrei um(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} correspondente: "${content}".`;
       }
 
       const itemList = matchingItems.map((item: any) => {
         const content = itemType === 'task' ? item.title :
-                       itemType === 'project' ? item.name :
-                       item.content;
+          itemType === 'project' ? item.name :
+            item.content;
         return `- "${content}"`;
       }).join('\n');
 
-      return `Encontrei ${matchingItems.length} itens:\n${itemList}`;
+      return `Encontrei ${matchingItems.length} itens correspondentes:\n${itemList}`;
+    };
+
+    // Helper: Check for spelling mistakes
+    const checkForSpellingMistakes = async (itemType: string, searchTerm: string) => {
+      let items: any[] = [];
+      if (itemType === 'task') items = await getTasks();
+      else if (itemType === 'project') items = await getProjects();
+      else if (itemType === 'note') items = await getNotes();
+      else if (itemType === 'idea') items = await getIdeas();
+
+      const spellingSuggestions: string[] = [];
+
+      items.forEach((item: any) => {
+        const content = itemType === 'task' ? item.title :
+          itemType === 'project' ? item.name :
+            item.content;
+
+        const contentLower = content.toLowerCase();
+        const searchLower = searchTerm.toLowerCase();
+
+        if (contentLower.includes(searchLower) || searchLower.includes(contentLower)) {
+          if (contentLower !== searchLower) {
+            spellingSuggestions.push(`Você quis dizer "${content}"?`);
+          }
+        }
+      });
+
+      if (spellingSuggestions.length > 0) {
+        return `\n\nSugestões de correção:\n${spellingSuggestions.slice(0, 3).join('\n')}`;
+      }
+      return '';
     };
 
     if (lowerCommand.startsWith('create task')) {
@@ -101,8 +133,103 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       } else {
         agentResponse = 'Você não tem tarefas.';
       }
+    } else if (lowerCommand.startsWith('update task')) {
+      const updateContent = command.substring('update task'.length).trim();
+      const parts = updateContent.split(' to ');
+
+      if (parts.length === 2) {
+        const searchString = parts[0].trim();
+        const newContent = parts[1].trim();
+        const tasks = await getTasks();
+        const taskIndex = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
+        if (taskIndex !== -1) {
+          const oldTitle = (tasks[taskIndex] as Task).title;
+          await updateTask(tasks[taskIndex].id, { title: newContent });
+          agentResponse = `Tarefa "${oldTitle}" atualizada para "${newContent}".`;
+        } else {
+          agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
+        }
+      } else {
+        const searchTerm = updateContent.trim();
+        if (searchTerm) {
+          agentResponse = await generateClarificationMessage('task', searchTerm);
+          agentResponse += await checkForSpellingMistakes('task', searchTerm);
+        } else {
+          agentResponse = 'Por favor especifique: "update task [nome] to [novo nome]"';
+        }
+      }
+    } else if (lowerCommand.startsWith('toggle task complete')) {
+      const searchString = command.substring('toggle task complete'.length).trim();
+      const tasks = await getTasks();
+      const taskIndex = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
+      if (taskIndex !== -1) {
+        const taskTitle = (tasks[taskIndex] as Task).title;
+        await updateTask(tasks[taskIndex].id, { completed: !(tasks[taskIndex] as Task).completed });
+        agentResponse = `Tarefa "${taskTitle}" marcada como ${!(tasks[taskIndex] as Task).completed ? 'concluída' : 'pendente'}.`;
+      } else {
+        agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
+      }
+    } else if (lowerCommand.startsWith('delete task')) {
+      const searchString = command.substring('delete task'.length).trim();
+      const tasks = await getTasks();
+      const taskIndexToDelete = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
+      if (taskIndexToDelete !== -1) {
+        const deletedTaskTitle = (tasks[taskIndexToDelete] as Task).title;
+        await deleteTask(tasks[taskIndexToDelete].id);
+        agentResponse = `Tarefa "${deletedTaskTitle}" excluída com sucesso.`;
+      } else {
+        agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
+      }
+    } else if (lowerCommand.startsWith('create project')) {
+      const projectName = command.substring('create project'.length).trim();
+      if (projectName) {
+        const newProject: Project = { id: Date.now().toString(), name: projectName, description: '', createdAt: new Date().toISOString() };
+        await addProject(newProject);
+        agentResponse = `Projeto "${projectName}" criado com sucesso.`;
+      } else {
+        agentResponse = 'Por favor, forneça um nome para o projeto.';
+      }
+    } else if (lowerCommand.startsWith('list projects')) {
+      const projects = await getProjects();
+      if (projects.length > 0) {
+        agentResponse = 'Seus projetos:\n' + projects.map((p: any) => `- ${p.name}`).join('\n');
+      } else {
+        agentResponse = 'Você não tem projetos.';
+      }
+    } else if (lowerCommand.startsWith('create note')) {
+      const noteContent = command.substring('create note'.length).trim();
+      if (noteContent) {
+        const newNote: Note = { id: Date.now().toString(), content: noteContent, createdAt: new Date().toISOString() };
+        await addNote(newNote);
+        agentResponse = `Nota criada: "${noteContent}"`;
+      } else {
+        agentResponse = 'Por favor, forneça o conteúdo da nota.';
+      }
+    } else if (lowerCommand.startsWith('list notes')) {
+      const notes = await getNotes();
+      if (notes.length > 0) {
+        agentResponse = 'Suas notas:\n' + notes.map((n: any) => `- ${n.content}`).join('\n');
+      } else {
+        agentResponse = 'Você não tem notas.';
+      }
+    } else if (lowerCommand.startsWith('create idea')) {
+      const ideaContent = command.substring('create idea'.length).trim();
+      if (ideaContent) {
+        const newIdea: Idea = { id: Date.now().toString(), content: ideaContent, createdAt: new Date().toISOString() };
+        await addIdea(newIdea);
+        agentResponse = `Ideia criada: "${ideaContent}"`;
+      } else {
+        agentResponse = 'Por favor, forneça o conteúdo da ideia.';
+      }
+    } else if (lowerCommand.startsWith('list ideas')) {
+      const ideas = await getIdeas();
+      if (ideas.length > 0) {
+        agentResponse = 'Suas ideias:\n' + ideas.map((i: any) => `- ${i.content}`).join('\n');
+      } else {
+        agentResponse = 'Você não tem ideias.';
+      }
     } else {
-      agentResponse = 'Comandos disponíveis:\n\n- create task [nome]\n- list tasks\n- create project [nome]\n- list projects\n- create note [conteúdo]\n- list notes\n- create idea [conteúdo]\n- list ideas';
+      agentResponse = 'Comandos disponíveis:\n\nTasks:\n- create task [nome]\n- list tasks\n- update task [nome] to [novo]\n- toggle task complete [nome]\n- delete task [nome]\n\nProjects:\n- create project [nome]\n- list projects\n- delete project [nome]\n\nNotes & Ideas:\n- create note/idea [conteúdo]\n- list notes/ideas\n- delete note/idea [conteúdo]';
     }
 
     triggerRefresh();
@@ -277,7 +404,13 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   }, [hasShownProactiveMessage, messages.length]);
 
   return (
-    <div className="flex flex-col h-full bg-[#0A0A0B] text-white w-full flex-grow overflow-hidden">
+    <div className="flex flex-col h-full bg-[#1A1A1A] text-white w-full flex-grow overflow-hidden relative">
+      {/* Deep Research Indicator */}
+      {currentMode === 'deep-research' && (
+        <div className="absolute top-0 left-0 right-0 z-10 bg-blue-900/50 border-b border-blue-500/50 p-2 text-center text-xs text-blue-200 backdrop-blur-sm">
+          <span className="font-bold">Ultra Search:</span> Deep Research Mode Ativado
+        </div>
+      )}
       {/* Messages Area */}
       <div className="flex-grow p-6 overflow-y-auto space-y-6 no-scrollbar">
         {messages.length === 0 ? (
@@ -297,35 +430,32 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
               <div key={index} className="space-y-3">
                 {message.role === 'user' ? (
                   <div className="flex justify-end">
-                    <div className="bg-[#1A1A1B] rounded-2xl px-4 py-3 max-w-[80%]">
-                      <p className="text-white/90">{message.content}</p>
+                    <div className="bg-[#333333] rounded-lg px-4 py-2 max-w-[80%]">
+                      <p className="text-white">{message.content}</p>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-semibold bg-gradient-to-r from-green-500 to-teal-500 text-white px-3 py-1 rounded-full uppercase tracking-wider">AGENTE PROATIVO</span>
-                    </div>
                     <div className="group relative">
-                      <div className="prose prose-invert max-w-none">
+                      <div className="bg-[#444444] rounded-lg px-4 py-2 text-white">
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm]}
                           components={{
-                            p: ({node, ...props}) => <p className="mb-4 text-white/80" {...props} />,
-                            ul: ({node, ...props}) => <ul className="mb-4 ml-6 list-disc text-white/80" {...props} />,
-                            ol: ({node, ...props}) => <ol className="mb-4 ml-6 list-decimal text-white/80" {...props} />,
-                            li: ({node, ...props}) => <li className="mb-1 text-white/80" {...props} />,
-                            code: ({node, inline, ...props}: any) =>
+                            p: ({ node, ...props }) => <p className="mb-4 text-white/80" {...props} />,
+                            ul: ({ node, ...props }) => <ul className="mb-4 ml-6 list-disc text-white/80" {...props} />,
+                            ol: ({ node, ...props }) => <ol className="mb-4 ml-6 list-decimal text-white/80" {...props} />,
+                            li: ({ node, ...props }) => <li className="mb-1 text-white/80" {...props} />,
+                            code: ({ node, inline, ...props }: any) =>
                               inline ? (
                                 <code className="bg-white/10 px-1.5 py-0.5 rounded text-sm text-purple-300" {...props} />
                               ) : (
                                 <code className="block bg-[#1A1A1B] p-4 rounded-lg text-sm overflow-x-auto" {...props} />
                               ),
-                            pre: ({node, ...props}) => <pre className="mb-4 overflow-x-auto" {...props} />,
-                            h1: ({node, ...props}) => <h1 className="text-2xl font-bold mb-4 text-white" {...props} />,
-                            h2: ({node, ...props}) => <h2 className="text-xl font-bold mb-3 text-white" {...props} />,
-                            h3: ({node, ...props}) => <h3 className="text-lg font-bold mb-2 text-white" {...props} />,
-                            a: ({node, ...props}) => <a className="text-purple-400 hover:text-purple-300 underline" {...props} />,
+                            pre: ({ node, ...props }) => <pre className="mb-4 overflow-x-auto" {...props} />,
+                            h1: ({ node, ...props }) => <h1 className="text-2xl font-bold mb-4 text-white" {...props} />,
+                            h2: ({ node, ...props }) => <h2 className="text-xl font-bold mb-3 text-white" {...props} />,
+                            h3: ({ node, ...props }) => <h3 className="text-lg font-bold mb-2 text-white" {...props} />,
+                            a: ({ node, ...props }) => <a className="text-purple-400 hover:text-purple-300 underline" {...props} />,
                           }}
                         >
                           {message.content}
@@ -340,17 +470,16 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                         title="Copiar"
                       >
                         <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <rect x="9" y="9" width="13" height="13" rx="2" strokeWidth="2"/>
-                          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/>
+                          <rect x="9" y="9" width="13" height="13" rx="2" strokeWidth="2" />
+                          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2" />
                         </svg>
                       </button>
                       <button
                         onClick={() => handleFeedback(`msg-${index}`, 'up', message.content)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          feedbackGiven[`msg-${index}`] === 'up'
-                            ? 'bg-green-500/20 hover:bg-green-500/30'
-                            : 'bg-white/5 hover:bg-white/10'
-                        }`}
+                        className={`p-2 rounded-lg transition-colors ${feedbackGiven[`msg-${index}`] === 'up'
+                          ? 'bg-green-500/20 hover:bg-green-500/30'
+                          : 'bg-white/5 hover:bg-white/10'
+                          }`}
                         title="Curtir"
                       >
                         <svg className={`w-4 h-4 ${feedbackGiven[`msg-${index}`] === 'up' ? 'text-green-400' : 'text-white/60'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -359,11 +488,10 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                       </button>
                       <button
                         onClick={() => handleFeedback(`msg-${index}`, 'down', message.content)}
-                        className={`p-2 rounded-lg transition-colors ${
-                          feedbackGiven[`msg-${index}`] === 'down'
-                            ? 'bg-red-500/20 hover:bg-red-500/30'
-                            : 'bg-white/5 hover:bg-white/10'
-                        }`}
+                        className={`p-2 rounded-lg transition-colors ${feedbackGiven[`msg-${index}`] === 'down'
+                          ? 'bg-red-500/20 hover:bg-red-500/30'
+                          : 'bg-white/5 hover:bg-white/10'
+                          }`}
                         title="Não curtir"
                       >
                         <svg className={`w-4 h-4 ${feedbackGiven[`msg-${index}`] === 'down' ? 'text-red-400' : 'text-white/60'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -381,16 +509,16 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       </div>
 
       {/* Input Area */}
-      <div className="p-6 border-t border-white/5">
-        <div className="max-w-3xl mx-auto">
-          <div className="flex items-center space-x-3 bg-[#1A1A1B] rounded-full px-4 py-3 border border-white/10">
+      <div className="p-4 bg-[#1A1A1A] border-t border-[#333333]">
+        <div className="w-full">
+          <div className="flex items-center space-x-2">
             {/* Plus Button */}
             <button
               onClick={() => fileInputRef.current?.click()}
               className="p-2 hover:bg-white/5 rounded-full transition-colors"
               title="Anexar arquivo"
             >
-              <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
               </svg>
             </button>
@@ -405,8 +533,8 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
             {/* Input */}
             <input
               type="text"
-              className="flex-grow bg-transparent text-white placeholder-white/40 focus:outline-none"
-              placeholder="Pergunte ao Escreve.AI"
+              className="flex-grow bg-[#2C2C2C] p-3 rounded-full text-white placeholder-[#888888] focus:outline-none"
+              placeholder="Message Vectal..."
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
@@ -425,14 +553,27 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
               <span className="text-sm text-white/80 group-hover:text-white">{selectedModel}</span>
             </button>
 
+            {/* Deep Research Toggle */}
+            <button
+              onClick={() => setCurrentMode(prev => prev === 'deep-research' ? 'chat' : 'deep-research')}
+              className={`p-2 rounded-full transition-colors ${currentMode === 'deep-research'
+                ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/50'
+                : 'hover:bg-white/5 text-white/60'
+                }`}
+              title="Ativar Ultra Search (Deep Research)"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </button>
+
             {/* Microphone Button */}
             <button
               onClick={handleVoiceInput}
-              className={`p-2 rounded-full transition-colors ${
-                isListening
-                  ? 'bg-red-500/20 hover:bg-red-500/30'
-                  : 'hover:bg-white/5'
-              }`}
+              className={`p-2 rounded-full transition-colors ${isListening
+                ? 'bg-red-500/20 hover:bg-red-500/30'
+                : 'hover:bg-white/5'
+                }`}
               title={isListening ? 'Ouvindo...' : 'Entrada de voz'}
             >
               <svg className={`w-5 h-5 ${isListening ? 'text-red-400 animate-pulse' : 'text-white/60'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">

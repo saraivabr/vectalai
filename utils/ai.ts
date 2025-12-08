@@ -91,7 +91,7 @@ export const sendChatMessage = async (
   }
 };
 
-export const sendAgentMessage = async (message: string, context: string, mode: 'chat' | 'agent'): Promise<string> => {
+export const sendAgentMessage = async (message: string, context: string, mode: 'chat' | 'agent', modelId?: string): Promise<string> => {
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
@@ -103,7 +103,8 @@ export const sendAgentMessage = async (message: string, context: string, mode: '
           role: 'user',
           content: `Context: ${context}\n\nUser: ${message}`
         }],
-        mode: mode
+        mode: mode,
+        ...(modelId && { model: modelId })
       }),
     });
 
