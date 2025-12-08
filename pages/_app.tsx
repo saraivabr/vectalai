@@ -85,7 +85,7 @@ function AppContent({ Component, pageProps, router }: AppProps) {
                       : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  chat
+                  conversa
                 </button>
                 <button
                   onClick={() => setCurrentView('tasks')}
@@ -95,7 +95,7 @@ function AppContent({ Component, pageProps, router }: AppProps) {
                       : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  tasks
+                  tarefas
                 </button>
                 <button
                   onClick={() => setCurrentView('notes')}
@@ -105,7 +105,7 @@ function AppContent({ Component, pageProps, router }: AppProps) {
                       : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  notes
+                  notas
                 </button>
               </div>
             </div>

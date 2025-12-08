@@ -1,10 +1,43 @@
 import React, { useState } from 'react';
 
-const RightSidebar: React.FC = () => {
+interface RightSidebarProps {
+  onViewChange?: (view: string) => void;
+}
+
+const RightSidebar: React.FC<RightSidebarProps> = ({ onViewChange }) => {
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   const getCurrentDate = () => {
     return new Date().getDate();
+  };
+
+  const handleIconClick = (iconId: string) => {
+    switch (iconId) {
+      case 'calendar':
+        setShowCalendar(true);
+        break;
+      case 'clipboard':
+        alert('Copiar em breve');
+        break;
+      case 'settings':
+        alert('Configurações em breve');
+        break;
+      case 'search':
+        setShowSearch(true);
+        break;
+      case 'attachments':
+        alert('Anexos em breve');
+        break;
+      case 'keyboard':
+        setShowShortcuts(true);
+        break;
+      case 'chat':
+        onViewChange?.('chat');
+        break;
+    }
   };
 
   const topIcons = [
@@ -58,6 +91,7 @@ const RightSidebar: React.FC = () => {
         className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-white transition-colors duration-200 relative"
         onMouseEnter={() => setHoveredIcon(icon.id)}
         onMouseLeave={() => setHoveredIcon(null)}
+        onClick={() => handleIconClick(icon.id)}
       >
         {icon.badge ? (
           <div className="relative">
@@ -97,7 +131,122 @@ const RightSidebar: React.FC = () => {
   );
 
   return (
-    <div className="w-[50px] h-full bg-[#09090B] flex flex-col items-center pt-6 border-l border-gray-800">
+    <>
+      {/* Calendar Modal */}
+      {showCalendar && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowCalendar(false)}>
+          <div className="bg-[#1A1A1D] border border-gray-700 rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-white">Calendário</h2>
+              <button onClick={() => setShowCalendar(false)} className="text-gray-400 hover:text-white">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="text-gray-300">
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold mb-2">
+                  {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+                </h3>
+              </div>
+              <div className="grid grid-cols-7 gap-2 text-center">
+                {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(day => (
+                  <div key={day} className="text-xs font-semibold text-gray-500">{day}</div>
+                ))}
+                {Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth(), 1).getDay() }).map((_, i) => (
+                  <div key={`empty-${i}`} className="p-2"></div>
+                ))}
+                {Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() }).map((_, i) => (
+                  <div
+                    key={i + 1}
+                    className={`p-2 rounded ${i + 1 === new Date().getDate() ? 'bg-blue-500 text-white' : 'hover:bg-gray-700'}`}
+                  >
+                    {i + 1}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Search Modal */}
+      {showSearch && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowSearch(false)}>
+          <div className="bg-[#1A1A1D] border border-gray-700 rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-white">Pesquisar</h2>
+              <button onClick={() => setShowSearch(false)} className="text-gray-400 hover:text-white">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div>
+              <input
+                type="text"
+                placeholder="Digite para pesquisar..."
+                className="w-full bg-[#09090B] border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                autoFocus
+              />
+              <div className="mt-4 text-gray-400 text-sm">
+                <p>Pesquise por:</p>
+                <ul className="mt-2 space-y-1">
+                  <li>• Tarefas</li>
+                  <li>• Notas</li>
+                  <li>• Projetos</li>
+                  <li>• Ideias</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shortcuts Modal */}
+      {showShortcuts && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowShortcuts(false)}>
+          <div className="bg-[#1A1A1D] border border-gray-700 rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-white">Atalhos de Teclado</h2>
+              <button onClick={() => setShowShortcuts(false)} className="text-gray-400 hover:text-white">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="space-y-3 text-gray-300">
+              <div className="flex justify-between items-center">
+                <span>Nova Tarefa</span>
+                <kbd className="px-2 py-1 bg-gray-700 rounded text-xs">Ctrl + N</kbd>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Pesquisar</span>
+                <kbd className="px-2 py-1 bg-gray-700 rounded text-xs">Ctrl + K</kbd>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Abrir Chat</span>
+                <kbd className="px-2 py-1 bg-gray-700 rounded text-xs">Ctrl + /</kbd>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Calendário</span>
+                <kbd className="px-2 py-1 bg-gray-700 rounded text-xs">Ctrl + C</kbd>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Salvar</span>
+                <kbd className="px-2 py-1 bg-gray-700 rounded text-xs">Ctrl + S</kbd>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Fechar Modal</span>
+                <kbd className="px-2 py-1 bg-gray-700 rounded text-xs">Esc</kbd>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="w-[50px] h-full bg-[#09090B] flex flex-col items-center pt-6 border-l border-gray-800">
       {/* Top Icons */}
       {topIcons.map(renderIcon)}
 
@@ -121,6 +270,7 @@ const RightSidebar: React.FC = () => {
         v86
       </div>
     </div>
+    </>
   );
 };
 

@@ -6,7 +6,8 @@ import {
   getProjects, addProject, updateProject, deleteProject,
   getNotes, addNote, updateNote, deleteNote,
   getIdeas, addIdea, updateIdea, deleteIdea,
-  getUserContext
+  getUserContext,
+  addFeedback
 } from '../utils/storage';
 import { auth } from '../utils/firebase';
 import Button from './UI/Button';
@@ -33,8 +34,11 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     return 'Claude Haiku 4.5';
   });
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { triggerRefresh } = useRefresh();
   const [hasShownProactiveMessage, setHasShownProactiveMessage] = useState(false);
+  const [feedbackGiven, setFeedbackGiven] = useState<Record<string, 'up' | 'down'>>({});
+  const [isListening, setIsListening] = useState(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -154,6 +158,42 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     }
   };
 
+  const handleFeedback = async (messageId: string, rating: 'up' | 'down', content: string) => {
+    const user = auth.currentUser;
+    if (!user) return;
+    await addFeedback({
+      messageId,
+      rating,
+      timestamp: new Date().toISOString(),
+      userId: user.uid,
+      messageContent: content.substring(0, 500)
+    });
+    setFeedbackGiven(prev => ({ ...prev, [messageId]: rating }));
+  };
+
+  const handleVoiceInput = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Navegador não suporta reconhecimento de voz');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'pt-BR';
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onresult = (e: any) => setInputMessage(prev => prev + ' ' + e.results[0][0].transcript);
+    recognition.start();
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      // Handle file upload here
+      console.log('Files selected:', files);
+      // TODO: Implement file upload logic
+    }
+  };
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
@@ -263,7 +303,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                 ) : (
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
-                      <span className="text-xs font-semibold bg-gradient-to-r from-green-500 to-teal-500 text-white px-3 py-1 rounded-full uppercase tracking-wider">PROACTIVE AGENT</span>
+                      <span className="text-xs font-semibold bg-gradient-to-r from-green-500 to-teal-500 text-white px-3 py-1 rounded-full uppercase tracking-wider">AGENTE PROATIVO</span>
                     </div>
                     <div className="group relative">
                       <div className="prose prose-invert max-w-none">
@@ -296,20 +336,36 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                       <button
                         onClick={() => copyToClipboard(message.content)}
                         className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-                        title="Copy"
+                        title="Copiar"
                       >
                         <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <rect x="9" y="9" width="13" height="13" rx="2" strokeWidth="2"/>
                           <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/>
                         </svg>
                       </button>
-                      <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs up">
-                        <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <button
+                        onClick={() => handleFeedback(`msg-${index}`, 'up', message.content)}
+                        className={`p-2 rounded-lg transition-colors ${
+                          feedbackGiven[`msg-${index}`] === 'up'
+                            ? 'bg-green-500/20 hover:bg-green-500/30'
+                            : 'bg-white/5 hover:bg-white/10'
+                        }`}
+                        title="Curtir"
+                      >
+                        <svg className={`w-4 h-4 ${feedbackGiven[`msg-${index}`] === 'up' ? 'text-green-400' : 'text-white/60'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
                         </svg>
                       </button>
-                      <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs down">
-                        <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <button
+                        onClick={() => handleFeedback(`msg-${index}`, 'down', message.content)}
+                        className={`p-2 rounded-lg transition-colors ${
+                          feedbackGiven[`msg-${index}`] === 'down'
+                            ? 'bg-red-500/20 hover:bg-red-500/30'
+                            : 'bg-white/5 hover:bg-white/10'
+                        }`}
+                        title="Não curtir"
+                      >
+                        <svg className={`w-4 h-4 ${feedbackGiven[`msg-${index}`] === 'down' ? 'text-red-400' : 'text-white/60'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
                         </svg>
                       </button>
@@ -328,17 +384,28 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center space-x-3 bg-[#1A1A1B] rounded-full px-4 py-3 border border-white/10">
             {/* Plus Button */}
-            <button className="p-2 hover:bg-white/5 rounded-full transition-colors">
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="p-2 hover:bg-white/5 rounded-full transition-colors"
+              title="Anexar arquivo"
+            >
               <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
               </svg>
             </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              onChange={handleFileUpload}
+              multiple
+            />
 
             {/* Input */}
             <input
               type="text"
               className="flex-grow bg-transparent text-white placeholder-white/40 focus:outline-none"
-              placeholder="Ask Vectal anything"
+              placeholder="Pergunte ao Escreve.AI"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
@@ -384,8 +451,16 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
             </div>
 
             {/* Microphone Button */}
-            <button className="p-2 hover:bg-white/5 rounded-full transition-colors">
-              <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button
+              onClick={handleVoiceInput}
+              className={`p-2 rounded-full transition-colors ${
+                isListening
+                  ? 'bg-red-500/20 hover:bg-red-500/30'
+                  : 'hover:bg-white/5'
+              }`}
+              title={isListening ? 'Ouvindo...' : 'Entrada de voz'}
+            >
+              <svg className={`w-5 h-5 ${isListening ? 'text-red-400 animate-pulse' : 'text-white/60'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
               </svg>
             </button>

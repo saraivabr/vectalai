@@ -183,7 +183,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold text-neutral-200">
-            <span className="text-neutral-500">VECTAL /</span> all tasks
+            <span className="text-neutral-500">ESCREVE.AI /</span> todas as tarefas
           </h1>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
             <span className="text-sm text-neutral-400">
@@ -196,7 +196,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
         <button
           onClick={() => setShowCreationCard(true)}
           className="w-10 h-10 rounded-full bg-white flex items-center justify-center hover:bg-neutral-100 transition-all shadow-lg"
-          title="Add task"
+          title="Adicionar tarefa"
         >
           <Plus size={20} className="text-black" />
         </button>
@@ -214,7 +214,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
                   ? 'bg-neutral-800 text-neutral-200 border border-neutral-700'
                   : 'text-neutral-500 hover:text-neutral-300'
               }`}
-              title="List view"
+              title="Lista"
             >
               <LayoutList size={16} />
             </button>
@@ -225,7 +225,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
                   ? 'bg-neutral-800 text-neutral-200 border border-neutral-700'
                   : 'text-neutral-500 hover:text-neutral-300'
               }`}
-              title="Kanban view"
+              title="Kanban"
             >
               <LayoutGrid size={16} />
             </button>
@@ -238,12 +238,12 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
               onChange={(e) => setPriorityFilter(e.target.value as Task['importance'] | 'all')}
               className="appearance-none pl-9 pr-8 py-2 rounded-lg bg-neutral-900/60 border border-neutral-800/60 text-sm text-neutral-300 hover:border-neutral-700 transition-all outline-none cursor-pointer"
             >
-              <option value="all">Priority</option>
-              <option value="Max">Max</option>
-              <option value="High">High</option>
-              <option value="Med">Medium</option>
-              <option value="Low">Low</option>
-              <option value="Min">Min</option>
+              <option value="all">Prioridade</option>
+              <option value="Max">Máxima</option>
+              <option value="High">Alta</option>
+              <option value="Med">Média</option>
+              <option value="Low">Baixa</option>
+              <option value="Min">Mínima</option>
             </select>
             <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
             <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
@@ -257,7 +257,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
                 onChange={(e) => setSelectedProjectFilter(e.target.value)}
                 className="appearance-none pl-3 pr-8 py-2 rounded-lg bg-neutral-900/60 border border-neutral-800/60 text-sm text-neutral-300 hover:border-neutral-700 transition-all outline-none cursor-pointer"
               >
-                <option value="all">All Projects</option>
+                <option value="all">Todos os Projetos</option>
                 {projects.map(project => (
                   <option key={project.id} value={project.id}>{project.name}</option>
                 ))}
@@ -275,7 +275,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
               }}
               className="px-3 py-2 rounded-lg bg-neutral-900/60 border border-neutral-800/60 text-xs text-neutral-400 hover:text-neutral-200 hover:border-neutral-700 transition-all"
             >
-              Clear Filters
+              Limpar Filtros
             </button>
           )}
         </div>
@@ -285,7 +285,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
           className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 transition-all"
         >
           <Sparkles size={16} />
-          <span className="text-sm font-medium">AI Toolkit</span>
+          <span className="text-sm font-medium">Ferramentas IA</span>
         </button>
       </div>
 
@@ -339,7 +339,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
                       {overdue && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
                           <Calendar size={12} />
-                          overdue
+                          atrasada
                         </span>
                       )}
 
@@ -442,7 +442,7 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
                             {overdue && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
                                 <Calendar size={10} />
-                                overdue
+                                atrasada
                               </span>
                             )}
                             {project && (

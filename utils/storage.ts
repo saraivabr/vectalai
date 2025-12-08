@@ -188,3 +188,27 @@ export const updateUserContext = async (userId: string, data: Partial<UserContex
     throw error;
   }
 };
+
+export interface Feedback {
+  id?: string;
+  messageId: string;
+  rating: 'up' | 'down';
+  timestamp: string;
+  userId: string;
+  messageContent?: string;
+}
+
+export const getFeedback = async () => {
+  const snapshot = await getDocs(collection(db, 'feedback'));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+};
+
+export const addFeedback = async (feedback: Feedback) => {
+  return await addDoc(collection(db, 'feedback'), feedback);
+};
+
+export const getFeedbackByMessageId = async (messageId: string) => {
+  const snapshot = await getDocs(collection(db, 'feedback'));
+  const feedbacks = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as Feedback[];
+  return feedbacks.find(f => f.messageId === messageId) || null;
+};

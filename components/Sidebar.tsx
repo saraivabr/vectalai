@@ -25,7 +25,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
 
   // Load collapsed state from localStorage on mount
   useEffect(() => {
-    const savedCollapsed = localStorage.getItem('vectal-sidebar-collapsed');
+    const savedCollapsed = localStorage.getItem('escreve-sidebar-collapsed');
     if (savedCollapsed !== null) {
       setCollapsed(savedCollapsed === 'true');
     }
@@ -35,7 +35,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
   const toggleCollapsed = () => {
     const newCollapsed = !collapsed;
     setCollapsed(newCollapsed);
-    localStorage.setItem('vectal-sidebar-collapsed', String(newCollapsed));
+    localStorage.setItem('escreve-sidebar-collapsed', String(newCollapsed));
   };
 
   useEffect(() => {
@@ -44,7 +44,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
       setProjects(projectsData as Project[]);
 
       // Load chats from localStorage
-      const savedChats = localStorage.getItem('vectal-chats');
+      const savedChats = localStorage.getItem('escreve-chats');
       if (savedChats) {
         setChats(JSON.parse(savedChats));
       }
@@ -94,7 +94,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              vectal.ai
+              escreve.ai
             </div>
           </div>
         </div>
@@ -118,7 +118,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              All Tasks
+              Todas as Tarefas
             </div>
           </div>
 
@@ -138,7 +138,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Stats
+              Estatísticas
             </div>
           </div>
 
@@ -157,7 +157,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Habits
+              Hábitos
             </div>
           </div>
 
@@ -174,13 +174,14 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Notes & Memories
+              Notas e Memórias
             </div>
           </div>
 
           {/* Projects */}
           <div className="group relative">
             <button
+              onClick={() => router.push('/projects')}
               className="w-full flex items-center justify-center p-2.5 rounded-md transition-all duration-200 text-gray-400 hover:bg-white/5 hover:text-white"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -189,7 +190,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Projects
+              Projetos
             </div>
           </div>
 
@@ -205,7 +206,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               </svg>
             </button>
             <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              Chats
+              Conversas
             </div>
           </div>
         </div>
@@ -246,7 +247,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
               <path d="M2.5 16.88a1 1 0 0 1-.32-1.43l9-13.02a1 1 0 0 1 1.64 0l9 13.01a1 1 0 0 1-.32 1.44l-8.51 4.86a2 2 0 0 1-1.98 0Z"></path>
               <path d="M12 2v20"></path>
             </svg>
-            <h1 className="text-white text-lg font-semibold">vectal.ai</h1>
+            <h1 className="text-white text-lg font-semibold">escreve.ai</h1>
           </div>
         </div>
       </div>
@@ -266,7 +267,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
             <path d="M13 12h8"></path>
             <path d="M13 18h8"></path>
           </svg>
-          <span>All Tasks</span>
+          <span>Todas as Tarefas</span>
         </button>
       </div>
 
@@ -283,7 +284,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
             <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
             <path d="M8 17v-3"></path>
           </svg>
-          <span>Stats</span>
+          <span>Estatísticas</span>
         </button>
       </div>
 
@@ -299,7 +300,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
             <circle cx="12" cy="12" r="6"></circle>
             <circle cx="12" cy="12" r="2"></circle>
           </svg>
-          <span>Habits</span>
+          <span>Hábitos</span>
         </button>
       </div>
 
@@ -313,7 +314,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
           </svg>
-          <span>Notes & Memories</span>
+          <span>Notas e Memórias</span>
         </button>
       </div>
 
@@ -326,7 +327,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
                 <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
                 <path d="M2 10h20"></path>
               </svg>
-              <span>Projects</span>
+              <span>Projetos</span>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -346,7 +347,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
             {/* Inbox always first */}
             <button className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all">
               <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: 'rgb(255, 255, 255)' }}></div>
-              <span className="truncate">Inbox</span>
+              <span className="truncate">Caixa de Entrada</span>
             </button>
 
             {projects.map((project, index) => (
@@ -370,7 +371,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
                 <path d="M5 12h14"></path>
                 <path d="M12 5v14"></path>
               </svg>
-              New project
+              Novo projeto
             </button>
           </div>
         </div>
@@ -383,14 +384,14 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
                 <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                 <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"></path>
               </svg>
-              Chats
+              Conversas
             </h3>
           </div>
 
           <div className="overflow-y-auto max-h-[200px] custom-scrollbar-thin space-y-1">
             {groupedChats.last7Days.length > 0 && (
               <div>
-                <div className="px-2 mb-1 text-xs text-gray-600 italic">Last 7 Days</div>
+                <div className="px-2 mb-1 text-xs text-gray-600 italic">Últimos 7 Dias</div>
                 {groupedChats.last7Days.map(chat => (
                   <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
                     <div className="w-full text-left px-2 py-1 cursor-pointer">
@@ -403,7 +404,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
 
             {groupedChats.last30Days.length > 0 && (
               <div>
-                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Last 30 Days</div>
+                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Últimos 30 Dias</div>
                 {groupedChats.last30Days.map(chat => (
                   <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
                     <div className="w-full text-left px-2 py-1 cursor-pointer">
@@ -416,7 +417,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
 
             {groupedChats.older.length > 0 && (
               <div>
-                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Older than 30 Days</div>
+                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Mais de 30 Dias</div>
                 {groupedChats.older.map(chat => (
                   <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
                     <div className="w-full text-left px-2 py-1 cursor-pointer">
@@ -429,7 +430,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
 
             {chats.length === 0 && (
               <div className="px-2 py-4 text-center text-xs text-gray-600">
-                No chats yet
+                Nenhuma conversa ainda
               </div>
             )}
           </div>
@@ -445,7 +446,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = 
             </div>
             <div className="flex flex-col text-left min-w-0 flex-1">
               <span className="text-sm text-gray-300 truncate">Usuario</span>
-              <span className="text-xs text-gray-500 truncate">Vectal Free</span>
+              <span className="text-xs text-gray-500 truncate">Escreve.AI Free</span>
             </div>
           </div>
         </button>
