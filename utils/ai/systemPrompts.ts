@@ -494,13 +494,13 @@ export function getEnhancedPrompt(
   if (tasks && tasks.length > 0) {
     const pendingTasks = tasks.filter(t => !t.completed);
     const completedToday = tasks.filter(t =>
-      t.completed && t.updatedAt &&
-      new Date(t.updatedAt).toDateString() === now.toDateString()
+      t.completed && t.createdAt &&
+      new Date(t.createdAt).toDateString() === now.toDateString()
     );
     const overdueTasks = pendingTasks.filter(t =>
       t.dueDate && new Date(t.dueDate) < now
     );
-    const urgentTasks = pendingTasks.filter(t => t.importance >= 3);
+    const urgentTasks = pendingTasks.filter(t => t.importance === 'High' || t.importance === 'Max');
 
     contextualInfo += `\n### Tarefas\n`;
     contextualInfo += `- Total pendentes: ${pendingTasks.length}\n`;
@@ -513,12 +513,13 @@ export function getEnhancedPrompt(
     }
 
     if (pendingTasks.length > 0) {
+      const importanceOrder: Record<string, number> = { 'Max': 5, 'High': 4, 'Med': 3, 'Low': 2, 'Min': 1 };
       contextualInfo += `\n**Tarefas Pendentes Principais:**\n`;
       pendingTasks
-        .sort((a, b) => (b.importance || 0) - (a.importance || 0))
+        .sort((a, b) => (importanceOrder[b.importance || 'Med'] || 3) - (importanceOrder[a.importance || 'Med'] || 3))
         .slice(0, 5)
         .forEach(task => {
-          const priority = task.importance >= 4 ? '🔥' : task.importance === 3 ? '⚡' : '';
+          const priority = task.importance === 'Max' ? '🔥' : task.importance === 'High' ? '⚡' : '';
           const dueDate = task.dueDate ? ` (prazo: ${task.dueDate})` : '';
           contextualInfo += `  ${priority} ${task.title}${dueDate}\n`;
         });

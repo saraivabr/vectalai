@@ -53,10 +53,10 @@ export class SuggestionEngine {
     }
 
     // Importância (+30/20/10 pontos)
-    if (task.importance === 'high') {
+    if (task.importance === 'High' || task.importance === 'Max') {
       score += 30;
       reasons.push('Alta importância');
-    } else if (task.importance === 'medium') {
+    } else if (task.importance === 'Med') {
       score += 20;
       reasons.push('Média importância');
     } else {
@@ -144,7 +144,7 @@ export class SuggestionEngine {
     if (currentHour >= 6 && currentHour < 12) {
       // Manhã - tarefas de alta energia
       const highPriorityTasks = scoredTasks.filter(st =>
-        st.task.importance === 'high' || st.task.isFocusOfDay
+        st.task.importance === 'High' || st.task.importance === 'Max' || st.task.isFocusOfDay
       );
 
       if (highPriorityTasks.length > 0) {
@@ -163,7 +163,7 @@ export class SuggestionEngine {
     } else if (currentHour >= 12 && currentHour < 18) {
       // Tarde - manter produtividade
       const midPriorityTasks = scoredTasks.filter(st =>
-        st.task.importance !== 'low'
+        st.task.importance !== 'Low' && st.task.importance !== 'Min'
       );
 
       if (midPriorityTasks.length > 0) {
@@ -403,7 +403,7 @@ export class SuggestionEngine {
 
     // Tarefas urgentes com baixa prioridade
     const urgentLowPriority = incompleteTasks.filter(task => {
-      if (!task.dueDate || task.importance === 'high') return false;
+      if (!task.dueDate || task.importance === 'High' || task.importance === 'Max') return false;
       const dueDate = new Date(task.dueDate);
       const hoursUntilDue = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60);
       return hoursUntilDue < 48 && hoursUntilDue > 0;
@@ -414,7 +414,7 @@ export class SuggestionEngine {
         id: `priority-upgrade-${task.id}`,
         type: 'priority',
         title: '⬆️ Aumentar prioridade sugerido',
-        description: `"${task.title}" vence em breve mas está marcada como ${task.importance === 'medium' ? 'média' : 'baixa'} prioridade.`,
+        description: `"${task.title}" vence em breve mas está marcada como ${task.importance === 'Med' ? 'média' : 'baixa'} prioridade.`,
         priority: 'medium',
         actionable: true,
         taskId: task.id,
@@ -424,7 +424,7 @@ export class SuggestionEngine {
 
     // Tarefas de alta prioridade sem prazo
     const highPriorityNoDueDate = incompleteTasks.filter(task =>
-      task.importance === 'high' && !task.dueDate
+      task.importance === 'High' || task.importance === 'Max' && !task.dueDate
     );
 
     if (highPriorityNoDueDate.length > 0) {
@@ -441,7 +441,7 @@ export class SuggestionEngine {
 
     // Tarefas antigas de baixa prioridade
     const oldLowPriority = incompleteTasks.filter(task => {
-      if (task.importance !== 'low' || !task.dueDate) return false;
+      if (task.importance !== 'Low' && task.importance !== 'Min' || !task.dueDate) return false;
       const dueDate = new Date(task.dueDate);
       const daysOld = (now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24);
       return daysOld > 14;
@@ -482,9 +482,9 @@ export class SuggestionEngine {
 
     // Distribuição do dia
     if (tasksToday.length > 0) {
-      const highPriorityToday = tasksToday.filter(t => t.importance === 'high').length;
-      const mediumPriorityToday = tasksToday.filter(t => t.importance === 'medium').length;
-      const lowPriorityToday = tasksToday.filter(t => t.importance === 'low').length;
+      const highPriorityToday = tasksToday.filter(t => t.importance === 'High' || t.importance === 'Max').length;
+      const mediumPriorityToday = tasksToday.filter(t => t.importance === 'Med').length;
+      const lowPriorityToday = tasksToday.filter(t => t.importance === 'Low' || t.importance === 'Min').length;
 
       const currentHour = now.getHours();
       const hoursRemaining = Math.max(0, defaultWorkingHours.end - currentHour);
@@ -553,7 +553,7 @@ export class SuggestionEngine {
     }
 
     // Sugestão de time blocking
-    const highPriorityTasks = incompleteTasks.filter(t => t.importance === 'high' && !t.isFocusOfDay);
+    const highPriorityTasks = incompleteTasks.filter(t => t.importance === 'High' || t.importance === 'Max' && !t.isFocusOfDay);
     if (highPriorityTasks.length > 3) {
       suggestions.push({
         id: 'schedule-time-blocking',
@@ -605,9 +605,9 @@ export class SuggestionEngine {
 
     // Análise de carga total
     const totalTasks = incompleteTasks.length;
-    const highPriorityCount = incompleteTasks.filter(t => t.importance === 'high').length;
-    const mediumPriorityCount = incompleteTasks.filter(t => t.importance === 'medium').length;
-    const lowPriorityCount = incompleteTasks.filter(t => t.importance === 'low').length;
+    const highPriorityCount = incompleteTasks.filter(t => t.importance === 'High' || t.importance === 'Max').length;
+    const mediumPriorityCount = incompleteTasks.filter(t => t.importance === 'Med').length;
+    const lowPriorityCount = incompleteTasks.filter(t => t.importance === 'Low' || t.importance === 'Min').length;
 
     // Sobrecarga detectada
     if (totalTasks > 30) {

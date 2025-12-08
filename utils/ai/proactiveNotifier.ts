@@ -151,12 +151,12 @@ export class ProactiveNotifier {
 
     // Agrupa por nível de urgência
     const veryOverdue = overdueTasks.filter(t => {
-      const days = this.getDaysDifference(new Date(t.dueDate), now);
+      const days = this.getDaysDifference(new Date(t.dueDate!), now);
       return days > 3;
     });
 
     const recentlyOverdue = overdueTasks.filter(t => {
-      const days = this.getDaysDifference(new Date(t.dueDate), now);
+      const days = this.getDaysDifference(new Date(t.dueDate!), now);
       return days <= 3;
     });
 
@@ -170,7 +170,7 @@ export class ProactiveNotifier {
           priority: 'urgent',
           title: `${veryOverdue.length} tarefa${veryOverdue.length > 1 ? 's' : ''} muito atrasada${veryOverdue.length > 1 ? 's' : ''}`,
           message: veryOverdue.length === 1
-            ? `"${veryOverdue[0].title}" está ${this.getDaysDifference(new Date(veryOverdue[0].dueDate), now)} dias atrasada`
+            ? `"${veryOverdue[0].title}" está ${this.getDaysDifference(new Date(veryOverdue[0].dueDate!), now)} dias atrasada`
             : `Você tem ${veryOverdue.length} tarefas com mais de 3 dias de atraso`,
           data: { tasks: veryOverdue },
           timestamp: now
@@ -226,7 +226,7 @@ export class ProactiveNotifier {
           type: 'deadline',
           priority,
           title: `Prazo em ${timeLabel}`,
-          message: `"${task.title}" vence ${this.formatTimeRemaining(task.dueDate)}`,
+          message: `"${task.title}" vence ${this.formatTimeRemaining(task.dueDate!)}`,
           data: { task },
           timestamp: now
         });

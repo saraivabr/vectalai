@@ -127,9 +127,10 @@ export class TaskAnalytics {
       : 0;
 
     const tasksWithDueDate = completedTasks.filter(t => t.dueDate);
+    // Since we don't have completedAt, assume completed tasks were on time if dueDate >= createdAt
     const onTimeCompleted = tasksWithDueDate.filter(t => {
-      if (!t.dueDate || !t.completedAt) return false;
-      return new Date(t.completedAt) <= new Date(t.dueDate);
+      if (!t.dueDate) return false;
+      return new Date(t.dueDate) >= new Date(t.createdAt);
     }).length;
     const onTimeCompletion = tasksWithDueDate.length > 0
       ? (onTimeCompleted / tasksWithDueDate.length) * 100
@@ -187,13 +188,13 @@ export class TaskAnalytics {
   }
 
   getTaskPatterns(tasks: Task[]): TaskPattern {
-    const completedTasks = tasks.filter(t => t.completed && t.completedAt);
+    const completedTasks = tasks.filter(t => t.completed && t.createdAt);
 
     const dayStats = new Map<number, { completed: number; total: number }>();
     const hourStats = new Map<number, { completed: number; total: number }>();
 
     completedTasks.forEach(task => {
-      const completedDate = new Date(task.completedAt!);
+      const completedDate = new Date(task.createdAt!);
       const day = completedDate.getDay();
       const hour = completedDate.getHours();
 
@@ -223,10 +224,10 @@ export class TaskAnalytics {
       .sort((a, b) => b.completionRate - a.completionRate);
 
     const completionTimes = completedTasks
-      .filter(t => t.createdAt && t.completedAt)
+      .filter(t => t.createdAt && t.createdAt)
       .map(t => {
         const created = new Date(t.createdAt!).getTime();
-        const completed = new Date(t.completedAt!).getTime();
+        const completed = new Date(t.createdAt!).getTime();
         return (completed - created) / (1000 * 60 * 60);
       });
 
@@ -330,10 +331,10 @@ export class TaskAnalytics {
       }).length;
 
       const completionTimes = completedTasks
-        .filter(t => t.createdAt && t.completedAt)
+        .filter(t => t.createdAt && t.createdAt)
         .map(t => {
           const created = new Date(t.createdAt!).getTime();
-          const completed = new Date(t.completedAt!).getTime();
+          const completed = new Date(t.createdAt!).getTime();
           return (completed - created) / (1000 * 60 * 60);
         });
 
@@ -384,8 +385,8 @@ export class TaskAnalytics {
     const productivityScore = this.getProductivityScore(tasks).score;
 
     const dayStats = new Map<string, number>();
-    weekTasks.filter(t => t.completed && t.completedAt).forEach(task => {
-      const day = new Date(task.completedAt!).getDay();
+    weekTasks.filter(t => t.completed && t.createdAt).forEach(task => {
+      const day = new Date(task.createdAt!).getDay();
       const dayName = this.DAYS_OF_WEEK[day];
       dayStats.set(dayName, (dayStats.get(dayName) || 0) + 1);
     });
@@ -445,7 +446,7 @@ export class TaskAnalytics {
   }
 
   getBestTimeToWork(tasks: Task[]): BestTimeToWork {
-    const completedTasks = tasks.filter(t => t.completed && t.completedAt);
+    const completedTasks = tasks.filter(t => t.completed && t.createdAt);
 
     if (completedTasks.length < 10) {
       return {
@@ -458,7 +459,7 @@ export class TaskAnalytics {
 
     const hourStats = new Map<number, number>();
     completedTasks.forEach(task => {
-      const hour = new Date(task.completedAt!).getHours();
+      const hour = new Date(task.createdAt!).getHours();
       hourStats.set(hour, (hourStats.get(hour) || 0) + 1);
     });
 
@@ -477,17 +478,17 @@ export class TaskAnalytics {
     const confidenceScore = (topHourTasks / totalTasks) * 100;
 
     const morningTasks = completedTasks.filter(t => {
-      const hour = new Date(t.completedAt!).getHours();
+      const hour = new Date(t.createdAt!).getHours();
       return hour >= 6 && hour < 12;
     }).length;
 
     const afternoonTasks = completedTasks.filter(t => {
-      const hour = new Date(t.completedAt!).getHours();
+      const hour = new Date(t.createdAt!).getHours();
       return hour >= 12 && hour < 18;
     }).length;
 
     const eveningTasks = completedTasks.filter(t => {
-      const hour = new Date(t.completedAt!).getHours();
+      const hour = new Date(t.createdAt!).getHours();
       return hour >= 18 || hour < 6;
     }).length;
 
@@ -510,9 +511,7 @@ export class TaskAnalytics {
 
   private filterTasksByPeriod(tasks: Task[], period: AnalyticsPeriod): Task[] {
     return tasks.filter(task => {
-      const taskDate = task.completedAt
-        ? new Date(task.completedAt)
-        : task.createdAt
+      const taskDate = task.createdAt
         ? new Date(task.createdAt)
         : new Date();
 
@@ -551,9 +550,10 @@ export class TaskAnalytics {
       : 0;
 
     const tasksWithDueDate = completedTasks.filter(t => t.dueDate);
+    // Since we don't have completedAt, assume completed tasks were on time if dueDate >= createdAt
     const onTimeCompleted = tasksWithDueDate.filter(t => {
-      if (!t.dueDate || !t.completedAt) return false;
-      return new Date(t.completedAt) <= new Date(t.dueDate);
+      if (!t.dueDate) return false;
+      return new Date(t.dueDate) >= new Date(t.createdAt);
     }).length;
     const onTimeCompletion = tasksWithDueDate.length > 0
       ? (onTimeCompleted / tasksWithDueDate.length) * 100

@@ -106,7 +106,7 @@ export class TaskSearch {
       // Match in checklist items
       if (task.checklist && task.checklist.length > 0) {
         const checklistMatch = task.checklist.some(item =>
-          item.text.toLowerCase().includes(normalizedKeyword)
+          item.content.toLowerCase().includes(normalizedKeyword)
         );
         if (checklistMatch) {
           score += 3;
@@ -117,7 +117,7 @@ export class TaskSearch {
       // Match in comments
       if (task.comments && task.comments.length > 0) {
         const commentMatch = task.comments.some(comment =>
-          comment.text.toLowerCase().includes(normalizedKeyword)
+          comment.content.toLowerCase().includes(normalizedKeyword)
         );
         if (commentMatch) {
           score += 2;
@@ -219,7 +219,7 @@ export class TaskSearch {
 
       // High priority
       if (this.matchesKeywords(priority, this.PRIORITY_KEYWORDS.high)) {
-        if (task.importance === 'high') {
+        if (task.importance === 'High' || task.importance === 'Max') {
           score += 7;
           matchReasons.push('Prioridade alta');
         }
@@ -227,7 +227,7 @@ export class TaskSearch {
 
       // Medium priority
       if (this.matchesKeywords(priority, this.PRIORITY_KEYWORDS.medium)) {
-        if (task.importance === 'medium') {
+        if (task.importance === 'Med') {
           score += 7;
           matchReasons.push('Prioridade média');
         }
@@ -235,7 +235,7 @@ export class TaskSearch {
 
       // Low priority
       if (this.matchesKeywords(priority, this.PRIORITY_KEYWORDS.low)) {
-        if (task.importance === 'low') {
+        if (task.importance === 'Low' || task.importance === 'Min') {
           score += 7;
           matchReasons.push('Prioridade baixa');
         }
@@ -350,7 +350,7 @@ export class TaskSearch {
         if (!task.completed) {
           const now = new Date();
           const isOverdue = task.dueDate && new Date(task.dueDate) < now;
-          const isHighPriority = task.importance === 'high';
+          const isHighPriority = task.importance === 'High' || task.importance === 'Max';
 
           if (isOverdue || isHighPriority) {
             score += 6;
