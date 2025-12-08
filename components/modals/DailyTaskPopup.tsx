@@ -23,6 +23,7 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
   const [project, setProject] = useState<Project | null>(null);
   const [comment, setComment] = useState('');
   const [subtasks, setSubtasks] = useState(task.checklist || []);
+  const [isSavingComment, setIsSavingComment] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -41,6 +42,27 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
     );
     setSubtasks(updated);
     await updateTask(task.id, { checklist: updated });
+  };
+
+  const saveComment = async () => {
+    if (!comment.trim()) return;
+
+    setIsSavingComment(true);
+    try {
+      const newComment = {
+        id: Date.now().toString(),
+        content: comment.trim(),
+        createdAt: new Date().toISOString()
+      };
+
+      const updatedComments = [...(task.comments || []), newComment];
+      await updateTask(task.id, { comments: updatedComments });
+      setComment('');
+    } catch (error) {
+      console.error('Error saving comment:', error);
+    } finally {
+      setIsSavingComment(false);
+    }
   };
 
   const completedSubtasks = subtasks.filter(s => s.completed).length;
@@ -180,13 +202,25 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
               <MessageSquare size={14} />
               Comentário rápido
             </h4>
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Adicione um comentário sobre o andamento..."
-              className="w-full p-3 rounded-xl bg-neutral-800/50 border border-neutral-700/50 text-neutral-200 placeholder-neutral-500 text-sm resize-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
-              rows={2}
-            />
+            <div className="space-y-2">
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                onBlur={saveComment}
+                placeholder="Adicione um comentário sobre o andamento..."
+                className="w-full p-3 rounded-xl bg-neutral-800/50 border border-neutral-700/50 text-neutral-200 placeholder-neutral-500 text-sm resize-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
+                rows={2}
+              />
+              {comment.trim() && (
+                <button
+                  onClick={saveComment}
+                  disabled={isSavingComment}
+                  className="px-4 py-2 rounded-lg bg-purple-500 text-white text-sm font-medium hover:bg-purple-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSavingComment ? 'Salvando...' : 'Salvar Comentário'}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Quick Actions */}
@@ -200,21 +234,24 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
             </button>
             <button
               onClick={onEdit}
-              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all"
+              disabled={!onEdit}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Edit size={18} />
               <span className="text-sm">Editar</span>
             </button>
             <button
               onClick={onAddReminder}
-              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all"
+              disabled={!onAddReminder}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Bell size={18} />
               <span className="text-sm">Lembrete</span>
             </button>
             <button
               onClick={onDelegate}
-              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all"
+              disabled={!onDelegate}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Users size={18} />
               <span className="text-sm">Delegar</span>
