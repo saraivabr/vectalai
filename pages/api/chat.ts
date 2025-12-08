@@ -1,91 +1,81 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-// No longer import localStorage utilities on the server-side
-// import { Task, Project, Note, Idea, getTasks, setTasks, getProjects, setProjects, getNotes, setNotes, getIdeas, setIdeas } from '../../utils/storage';
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyA5W9dauwnu1q1RwRSvtYIgVj8rZo2JXO4';
-const MODEL = 'gemini-2.0-flash'; // Using the latest flash model
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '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';
+const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-interface GeminiResponse {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{
-        text?: string;
-      }>;
+// Default model - can be overridden by request
+const DEFAULT_MODEL = 'deepseek/deepseek-r1-0528';
+
+interface OpenRouterResponse {
+  id?: string;
+  choices?: Array<{
+    message?: {
+      content?: string;
+      role?: string;
     };
+    finish_reason?: string;
   }>;
   error?: {
     code: number;
     message: string;
-    status: string;
   };
 }
-
-const validateResponse = async (response: Response) => {
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
-  }
-  if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('Invalid JSON response');
-  }
-  return response.json();
-};
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { messages, mode } = req.body; // 'chat' or 'agent'
+  const { messages, mode, model } = req.body;
 
   if (!messages || !Array.isArray(messages) || messages.some((msg: any) => typeof msg.role !== 'string' || typeof msg.content !== 'string')) {
     return res.status(400).json({ error: 'Invalid messages format: Each message must have a string role and content' });
   }
 
-  // Remove agent mode logic from server-side as it now runs on client-side (ChatScreen.tsx)
+  // Agent mode is handled client-side
   if (mode === 'agent') {
     return res.status(200).json({ response: 'Agent commands are now handled directly on the client-side.' });
   }
 
-  // --- Chat Mode Logic (existing) ---
   try {
-    const API_ENDPOINT = `https://generativelanguage.googleapis.com/v1/models/${MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+    const selectedModel = model || DEFAULT_MODEL;
 
     const requestBody = {
-      contents: messages.map((msg: { role: string; content: string }) => ({
-        role: msg.role === 'user' ? 'user' : 'model',
-        parts: [{ text: msg.content }],
+      model: selectedModel,
+      messages: messages.map((msg: { role: string; content: string }) => ({
+        role: msg.role === 'user' ? 'user' : 'assistant',
+        content: msg.content,
       })),
     };
 
-    const response = await fetch(API_ENDPOINT, {
+    const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'HTTP-Referer': 'https://escreve.ai',
+        'X-Title': 'escreve.ai',
       },
       body: JSON.stringify(requestBody),
     });
 
-    const data: GeminiResponse = await validateResponse(response) as GeminiResponse;
+    const data: OpenRouterResponse = await response.json();
 
     let responseMessage = '';
 
     if (data.error) {
-      if (data.error.code === 404 && data.error.message.includes('models/gemini-pro is not found')) {
-        responseMessage = "It looks like the AI model is not accessible. This might be a temporary issue or a configuration problem. Please try again later or check your API key and model settings.";
-      } else {
-        responseMessage = `Error from AI: ${data.error.message || 'Unknown error'}`;
-      }
-    } else if (data.candidates && data.candidates.length > 0 && data.candidates[0].content?.parts && data.candidates[0].content.parts.length > 0) {
-      responseMessage = data.candidates[0].content.parts[0].text || 'No response text.';
+      responseMessage = `Erro da IA: ${data.error.message || 'Erro desconhecido'}`;
+    } else if (data.choices && data.choices.length > 0 && data.choices[0].message?.content) {
+      responseMessage = data.choices[0].message.content;
     } else {
-      responseMessage = 'I could not get a response from the AI model.';
+      responseMessage = 'Nao consegui obter uma resposta do modelo de IA.';
     }
 
     return res.status(200).json({ response: responseMessage });
   } catch (error) {
-    res.status(500).json({ error: 'AI chat error' });
+    console.error('OpenRouter API error:', error);
+    res.status(500).json({ error: 'Erro na comunicacao com a IA' });
   }
 }
 
-export default handler; 
+export default handler;

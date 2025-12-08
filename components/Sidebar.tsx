@@ -1,244 +1,295 @@
-import React, { useState } from 'react';
-import { useSession } from '../contexts/SessionContext';
-import { searchSessionData } from '../utils/session';
-import Link from 'next/link';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { Search } from 'lucide-react';
-import { searchItems } from '../utils/search';
-import SidebarNotesSearch from './UI/SidebarNotesSearch';
+import { getProjects, Project } from '../utils/storage';
+import { useRefresh } from '../contexts/RefreshContext';
 
+interface Chat {
+  id: string;
+  title: string;
+  createdAt: string;
+}
 
-const navigation = [
-  { name: 'Tarefas', href: '/tasks', icon: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-    </svg>
-  )},
-  { name: 'Projetos', href: '/projects', icon: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-    </svg>
-  )},
-  { name: 'Ideias', href: '/ideas', icon: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-    </svg>
-  )},
-  { name: 'Notas', href: '/', icon: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-    </svg>
-  )},
-  { name: 'Buscar', href: '#', icon: (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-    </svg>
-  )},
-];
+interface SidebarProps {
+  currentView?: 'chat' | 'tasks';
+  onViewChange?: (view: 'chat' | 'tasks') => void;
+}
 
-const Sidebar = () => {
-  // Profile modal state and logic
-  const [loggingOut, setLoggingOut] = useState(false);
-  const handleLogoutSidebar = async () => {
-    setLoggingOut(true);
-    const { logout } = await import('../utils/logout');
-    await logout();
-    setLoggingOut(false);
-    window.location.reload(); // Force UI update after logout
-  };
-  const [showProfile, setShowProfile] = useState(false);
-  const [profile, setProfile] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('profile');
-      if (saved) return JSON.parse(saved);
-    }
-    return { name: '', email: '', theme: 'system', apiKey: '' };
-  });
-  const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setProfile((prev: any) => {
-      const updated = { ...prev, [name]: value };
-      if (typeof window !== 'undefined') localStorage.setItem('profile', JSON.stringify(updated));
-      return updated;
-    });
-  };
+const Sidebar: React.FC<SidebarProps> = ({ currentView = 'chat', onViewChange = () => {} }) => {
+  const [collapsed, setCollapsed] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeSection, setActiveSection] = useState<'tasks' | 'stats' | 'habits'>('tasks');
+  const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const router = useRouter();
+  const { refreshKey } = useRefresh();
 
-  // Session logic
+  useEffect(() => {
+    async function fetchData() {
+      const projectsData = await getProjects();
+      setProjects(projectsData as Project[]);
 
-  // Session state
-  const { startNewSession, sessionId, setSessionId } = useSession ? useSession() : { startNewSession: () => {}, sessionId: '', setSessionId: () => {} };
-  const [sessionQuery, setSessionQuery] = useState('');
-  const [sessionResults, setSessionResults] = useState<any[]>([]);
-
-  // Save session to localStorage on new session
-  const saveSessionToLocalStorage = (id: string, data: any) => {
-    const sessions = JSON.parse(localStorage.getItem('sessions') || '{}');
-    sessions[id] = data;
-    localStorage.setItem('sessions', JSON.stringify(sessions));
-  };
-
-  // Search all sessions in localStorage
-  const handleSessionSearch = () => {
-    const sessions = JSON.parse(localStorage.getItem('sessions') || '{}');
-    const results = Object.entries(sessions)
-      .filter(([id, data]) => JSON.stringify(data).toLowerCase().includes(sessionQuery.toLowerCase()))
-      .map(([id, data]) => ({ id, data }));
-    setSessionResults(results);
-  };
-
-  // Resume session by id
-  const resumeSession = (id: string) => {
-    setSessionId(id);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('lastSessionId', id);
+      // Load chats from localStorage
+      const savedChats = localStorage.getItem('vectal-chats');
+      if (savedChats) {
+        setChats(JSON.parse(savedChats));
+      }
     }
+    fetchData();
+  }, [refreshKey]);
+
+  const projectColors = [
+    'rgb(255, 255, 255)', // Inbox - white
+    'rgb(59, 130, 246)',  // Blue
+    'rgb(34, 197, 94)',   // Green
+    'rgb(168, 85, 247)',  // Purple
+    'rgb(239, 68, 68)',   // Red
+    'rgb(234, 179, 8)',   // Yellow
+    'rgb(236, 72, 153)',  // Pink
+  ];
+
+  const getProjectColor = (index: number) => projectColors[index % projectColors.length];
+
+  const groupChatsByDate = (chats: Chat[]) => {
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    return {
+      last7Days: chats.filter(c => new Date(c.createdAt) >= sevenDaysAgo),
+      last30Days: chats.filter(c => new Date(c.createdAt) < sevenDaysAgo && new Date(c.createdAt) >= thirtyDaysAgo),
+      older: chats.filter(c => new Date(c.createdAt) < thirtyDaysAgo),
+    };
   };
 
-  // Global search logic
-  const [showGlobalSearch, setShowGlobalSearch] = useState(false);
-  const [globalQuery, setGlobalQuery] = useState('');
-  const [globalResults, setGlobalResults] = useState<any>({ notes: [], projects: [], ideas: [], tasks: [] });
-  const handleGlobalSearch = (query: string) => {
-    setGlobalQuery(query);
-    if (!query) {
-      setGlobalResults({ notes: [], projects: [], ideas: [], tasks: [] });
-      return;
-    }
-    // Get all items from localStorage
-    const notes = JSON.parse(localStorage.getItem('notes') || '[]');
-    const projects = JSON.parse(localStorage.getItem('projects') || '[]');
-    const ideas = JSON.parse(localStorage.getItem('ideas') || '[]');
-    const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
-    setGlobalResults({
-      notes: searchItems(notes, query),
-      projects: searchItems(projects, query),
-      ideas: searchItems(ideas, query),
-      tasks: searchItems(tasks, query)
-    });
-  };
+  const groupedChats = groupChatsByDate(chats);
 
-  // ...existing code...
-
-
+  if (collapsed) {
+    return (
+      <div className="flex flex-col h-[100dvh] bg-bg-primary border-r border-white/10 w-12 transition-all duration-150">
+        <div className="flex items-center justify-center h-12 border-b border-white/10">
+          <button
+            onClick={() => setCollapsed(false)}
+            className="p-2 rounded-lg hover:bg-white/5 transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+              <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+              <path d="M9 3v18"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-  <div className="fixed top-0 right-0 h-screen w-16 flex flex-col justify-between items-center bg-black py-4 z-50" style={{ background: '#000', right: 0, marginRight: 0, paddingRight: 0 }}>
-      {/* Top: Navigation icons only, no text */}
-      <div className="flex flex-col gap-4 items-center w-full">
-        {navigation.map((item, idx) => {
-          const isActive = router.pathname === item.href;
-          if (item.name === 'Search') {
-            return (
-              <button
-                key={item.name}
-                className="flex items-center justify-center w-12 h-12 rounded-lg transition-all text-white hover:bg-[#232323]"
-                title="Search"
-                onClick={() => setShowGlobalSearch(true)}
-              >
-                <span className="flex items-center justify-center w-6 h-6 text-white">{item.icon}</span>
-              </button>
-            );
-          }
-          return (
-            <Link href={item.href} legacyBehavior key={item.name}>
-              <a
-                className={`flex items-center justify-center w-12 h-12 rounded-lg transition-all text-white ${isActive ? 'bg-[#232323]' : 'hover:bg-[#232323]'}`}
-                title={item.name}
-              >
-                <span className="flex items-center justify-center w-6 h-6 text-white">{item.icon}</span>
-              </a>
-            </Link>
-          );
-        })}
-        {/* Logout Button */}
+    <div className="flex flex-col h-[100dvh] bg-[#09090B] border-r border-white/10 w-[260px] transition-all duration-150">
+      {/* Header */}
+      <div className="flex items-center h-12 px-2 border-b border-white/10 justify-between">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setCollapsed(true)}
+            className="p-2 rounded-lg hover:bg-white/5 transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white rotate-180">
+              <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+              <path d="M9 3v18"></path>
+            </svg>
+          </button>
+          <div className="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+              <path d="M2.5 16.88a1 1 0 0 1-.32-1.43l9-13.02a1 1 0 0 1 1.64 0l9 13.01a1 1 0 0 1-.32 1.44l-8.51 4.86a2 2 0 0 1-1.98 0Z"></path>
+              <path d="M12 2v20"></path>
+            </svg>
+            <h1 className="text-white text-lg font-semibold">vectal.ai</h1>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <div className="px-2 pt-2 mb-1">
         <button
-          onClick={handleLogoutSidebar}
-          className="flex items-center justify-center w-12 h-12 rounded-lg transition-all text-black bg-white border border-white mt-8"
-          title="Logout"
-          disabled={loggingOut}
+          onClick={() => { setActiveSection('tasks'); onViewChange('tasks'); }}
+          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
+            activeSection === 'tasks' ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+          }`}
         >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1" />
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="5" width="6" height="6" rx="1"></rect>
+            <path d="m3 17 2 2 4-4"></path>
+            <path d="M13 6h8"></path>
+            <path d="M13 12h8"></path>
+            <path d="M13 18h8"></path>
           </svg>
+          <span>All Tasks</span>
         </button>
       </div>
 
+      <div className="px-2 mb-1">
+        <button
+          onClick={() => setActiveSection('stats')}
+          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
+            activeSection === 'stats' ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+          }`}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M13 17V9"></path>
+            <path d="M18 17V5"></path>
+            <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+            <path d="M8 17v-3"></path>
+          </svg>
+          <span>Stats</span>
+        </button>
+      </div>
 
+      <div className="px-2 mb-1">
+        <button
+          onClick={() => setActiveSection('habits')}
+          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${
+            activeSection === 'habits' ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+          }`}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="6"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+          <span>Habits</span>
+        </button>
+      </div>
 
-  <div className="flex-1" />
-
-      {/* Global Search Modal */}
-      {showGlobalSearch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-          <div className="bg-black rounded-lg shadow-lg p-6 w-full max-w-lg relative">
-            <button onClick={() => setShowGlobalSearch(false)} className="absolute top-2 right-2 text-gray-400 hover:text-white">✕</button>
-            <input
-              type="text"
-              value={globalQuery}
-              onChange={e => handleGlobalSearch(e.target.value)}
-              placeholder="Buscar notas, projetos, ideias, tarefas..."
-              className="w-full p-3 mb-4 bg-black text-white rounded border border-[#333] focus:outline-none focus:border-white"
-              autoFocus
-            />
-            <div className="max-h-80 overflow-y-auto space-y-4">
-              {['notes','projects','ideas','tasks'].map(type => (
-                <div key={type}>
-                  <h3 className="text-white text-xs uppercase mb-1">{type.charAt(0).toUpperCase() + type.slice(1)}</h3>
-                  {globalResults[type].length === 0 ? (
-                    <div className="text-gray-500 text-xs mb-2">Sem resultados</div>
-                  ) : (
-                    <ul className="space-y-1">
-                      {globalResults[type].map((item: any, idx: number) => (
-                        <li key={item.id || idx} className="bg-black rounded px-2 py-1 text-gray-200 text-sm truncate">
-                          {item.title || item.name || item.content || JSON.stringify(item)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
+      {/* Projects Section */}
+      <div className="flex-1 min-h-0 flex flex-col px-2 pt-2">
+        <div className="mb-1">
+          <div className="w-full flex items-center justify-between gap-1.5 text-[15px] px-2 py-1 rounded bg-white/5 text-gray-400">
+            <div className="flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500">
+                <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+                <path d="M2 10h20"></path>
+              </svg>
+              <span>Projects</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setShowNewProjectModal(true)}
+                className="p-1 rounded transition-colors text-gray-400 hover:bg-white/10 hover:text-white"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path>
+                </svg>
+              </button>
             </div>
           </div>
-        </div>
-      )}
 
+          {/* Projects List */}
+          <div className="mt-1 space-y-0.5 max-h-40 overflow-y-auto custom-scrollbar-thin">
+            {/* Inbox always first */}
+            <button className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all">
+              <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: 'rgb(255, 255, 255)' }}></div>
+              <span className="truncate">Inbox</span>
+            </button>
 
+            {projects.map((project, index) => (
+              <button
+                key={project.id}
+                className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all group"
+              >
+                <div
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: getProjectColor(index + 1) }}
+                ></div>
+                <span className="truncate">{project.name}</span>
+              </button>
+            ))}
 
-      {/* Profile Modal */}
-      {showProfile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-          <div className="bg-black rounded-lg shadow-lg p-6 w-full max-w-md relative">
-            <button onClick={() => setShowProfile(false)} className="absolute top-2 right-2 text-gray-400 hover:text-white">✕</button>
-            <h2 className="text-lg font-bold text-white mb-4">Configurações do Perfil</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm text-white mb-1">Nome</label>
-                <input name="name" value={profile.name} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]" />
-              </div>
-              <div>
-                <label className="block text-sm text-white mb-1">Email</label>
-                <input name="email" value={profile.email} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]" />
-              </div>
-              <div>
-                <label className="block text-sm text-white mb-1">Tema</label>
-                <select name="theme" value={profile.theme} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]">
-                  <option value="system">Sistema</option>
-                  <option value="light">Claro</option>
-                  <option value="dark">Escuro</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm text-white mb-1">Chave da API</label>
-                <input name="apiKey" value={profile.apiKey} onChange={handleProfileChange} className="w-full p-2 rounded bg-[#181818] text-white border border-[#333]" placeholder="••••••••••" />
-              </div>
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button onClick={() => setShowProfile(false)} className="px-4 py-2 rounded bg-white text-black hover:bg-gray-200">Fechar</button>
-            </div>
+            <button
+              onClick={() => setShowNewProjectModal(true)}
+              className="flex items-center gap-1.5 w-full px-2 py-1 text-xs text-gray-500 hover:text-white hover:bg-white/5 rounded transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path>
+              </svg>
+              New project
+            </button>
           </div>
         </div>
-      )}
+
+        {/* Chats Section */}
+        <div className="flex-1 min-h-0 mt-4">
+          <div className="flex items-center justify-between px-2 py-1.5 bg-white/5 rounded-sm mb-2">
+            <h3 className="text-sm font-medium text-gray-400 flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500">
+                <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"></path>
+              </svg>
+              Chats
+            </h3>
+          </div>
+
+          <div className="overflow-y-auto max-h-[200px] custom-scrollbar-thin space-y-1">
+            {groupedChats.last7Days.length > 0 && (
+              <div>
+                <div className="px-2 mb-1 text-xs text-gray-600 italic">Last 7 Days</div>
+                {groupedChats.last7Days.map(chat => (
+                  <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
+                    <div className="w-full text-left px-2 py-1 cursor-pointer">
+                      <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {groupedChats.last30Days.length > 0 && (
+              <div>
+                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Last 30 Days</div>
+                {groupedChats.last30Days.map(chat => (
+                  <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
+                    <div className="w-full text-left px-2 py-1 cursor-pointer">
+                      <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {groupedChats.older.length > 0 && (
+              <div>
+                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Older than 30 Days</div>
+                {groupedChats.older.map(chat => (
+                  <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
+                    <div className="w-full text-left px-2 py-1 cursor-pointer">
+                      <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {chats.length === 0 && (
+              <div className="px-2 py-4 text-center text-xs text-gray-600">
+                No chats yet
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* User Profile Footer */}
+      <div className="border-t border-white/10 bg-[#09090B]">
+        <button className="flex items-center w-full px-3 py-3 hover:bg-white/5 transition-colors">
+          <div className="flex items-center gap-3 w-full">
+            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white text-xs font-medium">
+              U
+            </div>
+            <div className="flex flex-col text-left min-w-0 flex-1">
+              <span className="text-sm text-gray-300 truncate">Usuario</span>
+              <span className="text-xs text-gray-500 truncate">Vectal Free</span>
+            </div>
+          </div>
+        </button>
+      </div>
     </div>
   );
 };

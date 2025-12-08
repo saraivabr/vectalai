@@ -21,6 +21,8 @@ export default function App(props: AppProps) {
 function AppContent({ Component, pageProps, router }: AppProps) {
   const [loading, setLoading] = React.useState(true);
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+  const [currentView, setCurrentView] = React.useState<'chat' | 'tasks'>('chat');
+
   React.useEffect(() => {
     import('../utils/firebase').then(({ auth }) => {
       const unsubscribe = auth.onAuthStateChanged(user => {
@@ -54,25 +56,58 @@ function AppContent({ Component, pageProps, router }: AppProps) {
     );
   }
 
+  const TasksList = require('../components/TasksList').default;
+
   return (
     <SessionProvider>
       <RefreshProvider>
-        <div className="flex flex-col min-h-screen">
-          <div className="layout-container flex-1">
-            {/* Left Chat Screen */}
-            <div className="chat-panel">
-              <ChatScreen />
+        <div className="flex h-[100dvh] overflow-hidden">
+          {/* Left Sidebar */}
+          <div className="flex-shrink-0 w-[260px]">
+            <Sidebar currentView={currentView} onViewChange={setCurrentView} />
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 flex flex-col bg-[#09090B]">
+            {/* Header with Toggle */}
+            <div className="flex items-center justify-center h-16 border-b border-white/10">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
+                <button
+                  onClick={() => setCurrentView('chat')}
+                  className={`px-6 py-2 rounded-lg text-sm font-medium transition-all ${
+                    currentView === 'chat'
+                      ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-lg'
+                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  chat
+                </button>
+                <button
+                  onClick={() => setCurrentView('tasks')}
+                  className={`px-6 py-2 rounded-lg text-sm font-medium transition-all ${
+                    currentView === 'tasks'
+                      ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-lg'
+                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  tasks
+                </button>
+              </div>
             </div>
 
-            {/* Main Content */}
-            <div className="main-page-content flex flex-col">
-              <Component {...pageProps} />
+            {/* Content */}
+            <div className="flex-1 overflow-auto">
+              {currentView === 'chat' ? (
+                <ChatScreen />
+              ) : (
+                <TasksList />
+              )}
             </div>
+          </div>
 
-            {/* Right Navigation Sidebar */}
-            <div className="navigation-sidebar">
-              <Sidebar />
-            </div>
+          {/* Right Sidebar */}
+          <div className="flex-shrink-0 w-[50px]">
+            <RightSidebar />
           </div>
         </div>
       </RefreshProvider>

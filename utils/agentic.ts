@@ -1,5 +1,5 @@
 // Agentic mode and keyword trigger logic
-// More advanced agentic mode trigger logic (Vectal-style)
+// More advanced agentic mode trigger logic (escreve.ai-style)
 // Triggers on: /agent, /agentic, /ai, or input starting with "@agent" or "@ai"
 const AGENTIC_PATTERNS = [
   /^\s*\/agent(ic)?\b/i,

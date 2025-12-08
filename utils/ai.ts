@@ -1,6 +1,3 @@
-const GEMINI_API_KEY = 'AIzaSyA5W9dauwnu1q1RwRSvtYIgVj8rZo2JXO4';
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
-
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -14,7 +11,8 @@ export const sendChatMessage = async (
     projects?: any[];
     notes?: any[];
     ideas?: any[];
-  }
+  },
+  modelId?: string
 ): Promise<string> => {
   try {
     const requestBody: any = {
@@ -22,7 +20,8 @@ export const sendChatMessage = async (
         role: 'user',
         content: message
       }],
-      mode: mode
+      mode: mode,
+      ...(modelId && { model: modelId })
     };
 
     if (mode === 'chat' && userData) {

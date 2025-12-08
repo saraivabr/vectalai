@@ -10,134 +10,84 @@ import {
 import Button from './UI/Button';
 import { copyToClipboard } from '../utils/clipboard';
 import { useRefresh } from '../contexts/RefreshContext';
-// import { useSession, signOut } from 'next-auth/react'; // Disabled auth
 import Image from 'next/image';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
-interface ChatScreenProps {
-  // session: any; // Removed session prop
-}
+interface ChatScreenProps {}
 
-const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from props
-  // const { data: session } = useSession(); // Disabled auth
+const ChatScreen: React.FC<ChatScreenProps> = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [currentMode, setCurrentMode] = useState<'chat' | 'agent' | 'deep-research'>('chat');
-  // Ultra Search modal state
-  // Remove Ultra Search modal state
-  // Model selector state
   const [showModelDropdown, setShowModelDropdown] = useState(false);
-  const [selectedModel, setSelectedModel] = useState('DeepSeek: R1 0528');
+  const [selectedModel, setSelectedModel] = useState('GPT 4.1');
   const models = [
-    { name: 'DeepSeek: R1 0528', locked: false },
-    { name: 'GPT-4o', locked: true },
-    { name: 'Gemini 1.5 Pro', locked: true },
-    { name: 'Claude 3 Opus', locked: true },
-    { name: 'Llama 3 70B', locked: true },
+    { name: 'GPT 4.1', displayName: 'GPT 4.1', id: 'openai/gpt-4o', locked: false },
+    { name: 'DeepSeek R1', displayName: 'DeepSeek R1', id: 'deepseek/deepseek-r1-0528', locked: false },
+    { name: 'Claude 3.5 Sonnet', displayName: 'Claude 3.5 Sonnet', id: 'anthropic/claude-3.5-sonnet', locked: false },
+    { name: 'GPT-4o Mini', displayName: 'GPT-4o Mini', id: 'openai/gpt-4o-mini', locked: false },
+    { name: 'Gemini 2.0 Flash', displayName: 'Gemini 2.0 Flash', id: 'google/gemini-2.0-flash-exp:free', locked: false },
+    { name: 'Llama 3.3 70B', displayName: 'Llama 3.3 70B', id: 'meta-llama/llama-3.3-70b-instruct', locked: false },
+    { name: 'Mistral Large', displayName: 'Mistral Large', id: 'mistralai/mistral-large-2411', locked: false },
+    { name: 'Qwen 2.5 72B', displayName: 'Qwen 2.5 72B', id: 'qwen/qwen-2.5-72b-instruct', locked: false },
   ];
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { triggerRefresh } = useRefresh();
-
-  // const handleLogout = async () => { // Disabled auth
-  //   await signOut({ callbackUrl: '/' });
-  // };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // Auto-scroll disabled as per user request
-
   const handleAgentCommand = async (command: string): Promise<string> => {
-    console.log('handleAgentCommand called with:', command);
-    console.log('Current mode:', currentMode);
     const lowerCommand = command.toLowerCase();
-    console.log('Lower command:', lowerCommand);
     let agentResponse = '';
 
-    // Helper function to generate clarification messages
     const generateClarificationMessage = async (itemType: string, searchTerm: string) => {
       let items: any[] = [];
       if (itemType === 'task') items = await getTasks();
       else if (itemType === 'project') items = await getProjects();
       else if (itemType === 'note') items = await getNotes();
       else if (itemType === 'idea') items = await getIdeas();
-      
+
       const matchingItems = items.filter((item: any) => {
-        const content = itemType === 'task' ? item.title : 
-                       itemType === 'project' ? item.name : 
+        const content = itemType === 'task' ? item.title :
+                       itemType === 'project' ? item.name :
                        item.content;
         return content.toLowerCase().includes(searchTerm.toLowerCase());
       });
 
       if (matchingItems.length === 0) {
-        return `Nenhum(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} encontrado(a) contendo "${searchTerm}". Verifique a ortografia ou tente um termo diferente.`;
+        return `Nenhum(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} encontrado(a) contendo "${searchTerm}".`;
       }
 
       if (matchingItems.length === 1) {
         const item = matchingItems[0];
-        const content = itemType === 'task' ? (item as any).title : 
-                       itemType === 'project' ? (item as any).name : 
+        const content = itemType === 'task' ? (item as any).title :
+                       itemType === 'project' ? (item as any).name :
                        (item as any).content;
-        return `Encontrei um(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} correspondente a "${searchTerm}": "${content}". O que você gostaria de alterar?\n\nOpções:\n- Conteúdo/Título: "update ${itemType} ${searchTerm} to [novo conteúdo]"\n- Corrigir ortografia: "update ${itemType} ${searchTerm} to [ortografia corrigida]"\n- Adicionar detalhes: "update ${itemType} ${searchTerm} to [conteúdo expandido]"`;
+        return `Encontrei um(a) ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} correspondente: "${content}".`;
       }
 
       const itemList = matchingItems.map((item: any) => {
-        const content = itemType === 'task' ? item.title : 
-                       itemType === 'project' ? item.name : 
+        const content = itemType === 'task' ? item.title :
+                       itemType === 'project' ? item.name :
                        item.content;
         return `- "${content}"`;
       }).join('\n');
 
-      return `Encontrei ${matchingItems.length} ${itemType === 'task' ? 'tarefas' : itemType === 'project' ? 'projetos' : itemType === 'note' ? 'notas' : 'ideias'} contendo "${searchTerm}":\n${itemList}\n\nSeja mais específico sobre qual ${itemType === 'task' ? 'tarefa' : itemType === 'project' ? 'projeto' : itemType === 'note' ? 'nota' : 'ideia'} você quer atualizar. Você pode:\n- Usar mais do nome/conteúdo\n- Usar o nome exato\n- Ou especificar pelo número`;
+      return `Encontrei ${matchingItems.length} itens:\n${itemList}`;
     };
 
-    // Helper function to check for spelling mistakes
-    const checkForSpellingMistakes = async (itemType: string, searchTerm: string) => {
-      let items: any[] = [];
-      if (itemType === 'task') items = await getTasks();
-      else if (itemType === 'project') items = await getProjects();
-      else if (itemType === 'note') items = await getNotes();
-      else if (itemType === 'idea') items = await getIdeas();
-      
-      // Common spelling mistakes and corrections
-      const spellingSuggestions: string[] = [];
-      
-      items.forEach((item: any) => {
-        const content = itemType === 'task' ? item.title : 
-                       itemType === 'project' ? item.name : 
-                       item.content;
-        
-        // Check if search term is close to content (simple similarity check)
-        const contentLower = content.toLowerCase();
-        const searchLower = searchTerm.toLowerCase();
-        
-        // If search term is a substring of content or vice versa with small differences
-        if (contentLower.includes(searchLower) || searchLower.includes(contentLower)) {
-          if (contentLower !== searchLower) {
-            spellingSuggestions.push(`Você quis dizer "${content}"?`);
-          }
-        }
-      });
-
-      if (spellingSuggestions.length > 0) {
-        return `\n\nPossíveis correções de ortografia:\n${spellingSuggestions.slice(0, 3).join('\n')}`;
-      }
-      
-      return '';
-    };
-
-  if (lowerCommand.startsWith('create task')) {
-      console.log('Creating task with command:', command);
+    if (lowerCommand.startsWith('create task')) {
       const taskContent = command.substring('create task'.length).trim();
-      console.log('Task content:', taskContent);
       if (taskContent) {
         const newTask: Task = { id: Date.now().toString(), title: taskContent, completed: false, createdAt: new Date().toISOString() };
         await addTask(newTask);
         agentResponse = `Tarefa "${taskContent}" criada com sucesso.`;
       } else {
         agentResponse = 'Por favor, forneça o conteúdo da tarefa.';
-        console.log('No task content provided');
       }
     } else if (lowerCommand.startsWith('list tasks')) {
       const tasks = await getTasks();
@@ -146,231 +96,16 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       } else {
         agentResponse = 'Você não tem tarefas.';
       }
-  } else if (lowerCommand.startsWith('update task')) {
-      const updateContent = command.substring('update task'.length).trim();
-      const parts = updateContent.split(' to ');
-      
-      if (parts.length === 2) {
-        const searchString = parts[0].trim();
-        const newContent = parts[1].trim();
-        const tasks = await getTasks();
-        const taskIndex = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
-        if (taskIndex !== -1) {
-    const oldTitle = (tasks[taskIndex] as Task).title;
-    await updateTask(tasks[taskIndex].id, { title: newContent });
-    agentResponse = `Tarefa "${oldTitle}" atualizada para "${newContent}".`;
-        } else {
-          agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
-        }
-      } else {
-        const searchTerm = updateContent.trim();
-        if (searchTerm) {
-          agentResponse = await generateClarificationMessage('task', searchTerm);
-          agentResponse += await checkForSpellingMistakes('task', searchTerm);
-        } else {
-          agentResponse = 'Por favor, especifique qual tarefa você quer atualizar. Por exemplo:\n- "update task [nome da tarefa] to [novo conteúdo]"\n- "update task [nome parcial] to [novo conteúdo]"';
-        }
-      }
-  } else if (lowerCommand.startsWith('toggle task complete')) {
-      const searchString = command.substring('toggle task complete'.length).trim();
-      const tasks = await getTasks();
-      const taskIndex = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
-      if (taskIndex !== -1) {
-  const taskTitle = (tasks[taskIndex] as Task).title;
-  await updateTask(tasks[taskIndex].id, { completed: !(tasks[taskIndex] as Task).completed });
-  agentResponse = `Tarefa "${taskTitle}" marcada como ${!(tasks[taskIndex] as Task).completed ? 'concluída' : 'pendente'}.`;
-      } else {
-        agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
-      }
-  } else if (lowerCommand.startsWith('delete task')) {
-      const searchString = command.substring('delete task'.length).trim();
-      const tasks = await getTasks();
-      const taskIndexToDelete = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
-      if (taskIndexToDelete !== -1) {
-  const deletedTaskTitle = (tasks[taskIndexToDelete] as Task).title;
-  await deleteTask(tasks[taskIndexToDelete].id);
-  agentResponse = `Tarefa "${deletedTaskTitle}" excluída com sucesso.`;
-      } else {
-        agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
-      }
-  } else if (lowerCommand.startsWith('create project')) {
-      console.log('Creating project with command:', command);
-      const projectName = command.substring('create project'.length).trim();
-      console.log('Project name:', projectName);
-      if (projectName) {
-        const newProject: Project = { id: Date.now().toString(), name: projectName, description: '', createdAt: new Date().toISOString() };
-        await addProject(newProject);
-        agentResponse = `Projeto "${projectName}" criado com sucesso.`;
-      } else {
-        agentResponse = 'Por favor, forneça um nome para o projeto.';
-        console.log('No project name provided');
-      }
-    } else if (lowerCommand.startsWith('list projects')) {
-      const projects = await getProjects();
-      if (projects.length > 0) {
-        agentResponse = 'Seus projetos:\n' + projects.map((p: any) => `- ${p.name} - ${p.description || 'Sem descrição'}`).join('\n');
-      } else {
-        agentResponse = 'Você não tem projetos.';
-      }
-  } else if (lowerCommand.startsWith('update project')) {
-      const updateContent = command.substring('update project'.length).trim();
-      const parts = updateContent.split(' to ');
-      
-      if (parts.length === 2) {
-        const searchString = parts[0].trim();
-        const newName = parts[1].trim();
-        const projects = await getProjects();
-        const projectIndex = projects.findIndex((p: any) => p.name.toLowerCase().includes(searchString.toLowerCase()));
-        if (projectIndex !== -1) {
-    const oldName = (projects[projectIndex] as Project).name;
-    await updateProject(projects[projectIndex].id, { name: newName });
-    agentResponse = `Projeto "${oldName}" atualizado para "${newName}".`;
-        } else {
-          agentResponse = `Projeto contendo "${searchString}" não encontrado.`
-        }
-      } else {
-        const searchTerm = updateContent.trim();
-        if (searchTerm) {
-          agentResponse = await generateClarificationMessage('project', searchTerm);
-          agentResponse += await checkForSpellingMistakes('project', searchTerm);
-        } else {
-          agentResponse = 'Por favor, especifique qual projeto você quer atualizar. Por exemplo:\n- "update project [nome do projeto] to [novo nome]"\n- "update project [nome parcial] to [novo nome]"';
-        }
-      }
-  } else if (lowerCommand.startsWith('delete project')) {
-      const searchString = command.substring('delete project'.length).trim();
-      const projects = await getProjects();
-      const projectIndexToDelete = projects.findIndex((p: any) => p.name.toLowerCase().includes(searchString.toLowerCase()));
-      if (projectIndexToDelete !== -1) {
-  const deletedProjectName = (projects[projectIndexToDelete] as Project).name;
-  await deleteProject(projects[projectIndexToDelete].id);
-  agentResponse = `Projeto "${deletedProjectName}" excluído com sucesso.`;
-      } else {
-        agentResponse = `Projeto contendo "${searchString}" não encontrado.`;
-      }
-  } else if (lowerCommand.startsWith('create note')) {
-      console.log('Creating note with command:', command);
-      const noteContent = command.substring('create note'.length).trim();
-      console.log('Note content:', noteContent);
-      if (noteContent) {
-        const newNote: Note = { id: Date.now().toString(), content: noteContent, createdAt: new Date().toISOString() };
-        await addNote(newNote);
-        agentResponse = `Nota "${noteContent}" criada com sucesso.`;
-      } else {
-        agentResponse = 'Por favor, forneça o conteúdo da nota.';
-        console.log('No note content provided');
-      }
-    } else if (lowerCommand.startsWith('list notes')) {
-      const notes = await getNotes();
-      if (notes.length > 0) {
-        agentResponse = 'Suas notas:\n' + notes.map((n: any) => `- ${n.content}`).join('\n');
-      } else {
-        agentResponse = 'Você não tem notas.';
-      }
-  } else if (lowerCommand.startsWith('update note')) {
-      const updateContent = command.substring('update note'.length).trim();
-      const parts = updateContent.split(' to ');
-      
-      if (parts.length === 2) {
-        const searchString = parts[0].trim();
-        const newContent = parts[1].trim();
-        const notes = await getNotes();
-        const noteIndex = notes.findIndex((n: any) => n.content.toLowerCase().includes(searchString.toLowerCase()));
-        if (noteIndex !== -1) {
-    const oldContent = (notes[noteIndex] as Note).content;
-    await updateNote(notes[noteIndex].id, { content: newContent });
-    agentResponse = `Nota "${oldContent}" atualizada para "${newContent}".`;
-        } else {
-          agentResponse = `Nota contendo "${searchString}" não encontrada.`;
-        }
-      } else {
-        const searchTerm = updateContent.trim();
-        if (searchTerm) {
-          agentResponse = await generateClarificationMessage('note', searchTerm);
-          agentResponse += await checkForSpellingMistakes('note', searchTerm);
-        } else {
-          agentResponse = 'Por favor, especifique qual nota você quer atualizar. Por exemplo:\n- "update note [conteúdo da nota] to [novo conteúdo]"\n- "update note [conteúdo parcial] to [novo conteúdo]"';
-        }
-      }
-  } else if (lowerCommand.startsWith('delete note')) {
-      const searchString = command.substring('delete note'.length).trim();
-      const notes = await getNotes();
-      const noteIndexToDelete = notes.findIndex((n: any) => n.content.toLowerCase().includes(searchString.toLowerCase()));
-      if (noteIndexToDelete !== -1) {
-  const deletedNoteContent = (notes[noteIndexToDelete] as Note).content;
-  await deleteNote(notes[noteIndexToDelete].id);
-  agentResponse = `Nota "${deletedNoteContent}" excluída com sucesso.`;
-      } else {
-        agentResponse = `Nota contendo "${searchString}" não encontrada.`;
-      }
-  } else if (lowerCommand.startsWith('create idea')) {
-      console.log('Creating idea with command:', command);
-      const ideaContent = command.substring('create idea'.length).trim();
-      console.log('Idea content:', ideaContent);
-      if (ideaContent) {
-        const newIdea: Idea = { id: Date.now().toString(), content: ideaContent, createdAt: new Date().toISOString() };
-        await addIdea(newIdea);
-        agentResponse = `Ideia "${ideaContent}" criada com sucesso.`;
-      } else {
-        agentResponse = 'Por favor, forneça o conteúdo da ideia.';
-        console.log('No idea content provided');
-      }
-    } else if (lowerCommand.startsWith('list ideas')) {
-      const ideas = await getIdeas();
-      if (ideas.length > 0) {
-        agentResponse = 'Suas ideias:\n' + ideas.map((i: any) => `- ${i.content}`).join('\n');
-      } else {
-        agentResponse = 'Você não tem ideias.';
-      }
-  } else if (lowerCommand.startsWith('update idea')) {
-      const updateContent = command.substring('update idea'.length).trim();
-      const parts = updateContent.split(' to ');
-      
-      if (parts.length === 2) {
-        const searchString = parts[0].trim();
-        const newContent = parts[1].trim();
-        const ideas = await getIdeas();
-        const ideaIndex = ideas.findIndex((i: any) => i.content.toLowerCase().includes(searchString.toLowerCase()));
-        if (ideaIndex !== -1) {
-    const oldContent = (ideas[ideaIndex] as Idea).content;
-    await updateIdea(ideas[ideaIndex].id, { content: newContent });
-    agentResponse = `Ideia "${oldContent}" atualizada para "${newContent}".`;
-        } else {
-          agentResponse = `Ideia contendo "${searchString}" não encontrada.`;
-        }
-      } else {
-        const searchTerm = updateContent.trim();
-        if (searchTerm) {
-          agentResponse = await generateClarificationMessage('idea', searchTerm);
-          agentResponse += await checkForSpellingMistakes('idea', searchTerm);
-        } else {
-          agentResponse = 'Por favor, especifique qual ideia você quer atualizar. Por exemplo:\n- "update idea [conteúdo da ideia] to [novo conteúdo]"\n- "update idea [conteúdo parcial] to [novo conteúdo]"';
-        }
-      }
-  } else if (lowerCommand.startsWith('delete idea')) {
-      const searchString = command.substring('delete idea'.length).trim();
-      const ideas = await getIdeas();
-      const ideaIndexToDelete = ideas.findIndex((i: any) => i.content.toLowerCase().includes(searchString.toLowerCase()));
-      if (ideaIndexToDelete !== -1) {
-  const deletedIdeaContent = (ideas[ideaIndexToDelete] as Idea).content;
-  await deleteIdea(ideas[ideaIndexToDelete].id);
-  agentResponse = `Ideia "${deletedIdeaContent}" excluída com sucesso.`;
-      } else {
-        agentResponse = `Ideia contendo "${searchString}" não encontrada.`;
-      }
     } else {
-      agentResponse = 'Comandos disponíveis:\n\nTarefas:\n- create task [nome da tarefa]\n- list tasks\n- update task [conteúdo antigo] to [novo conteúdo]\n- toggle task complete [nome da tarefa]\n- delete task [nome da tarefa]\n\nProjetos:\n- create project [nome do projeto]\n- list projects\n- update project [nome antigo] to [novo nome]\n- delete project [nome do projeto]\n\nNotas:\n- create note [conteúdo da nota]\n- list notes\n- update note [conteúdo antigo] to [novo conteúdo]\n- delete note [conteúdo da nota]\n\nIdeias:\n- create idea [conteúdo da ideia]\n- list ideas\n- update idea [conteúdo antigo] to [novo conteúdo]\n- delete idea [conteúdo da ideia]';
+      agentResponse = 'Comandos disponíveis:\n\n- create task [nome]\n- list tasks\n- create project [nome]\n- list projects\n- create note [conteúdo]\n- list notes\n- create idea [conteúdo]\n- list ideas';
     }
 
-  triggerRefresh(); // Trigger a refresh to update UI for lists
-  return agentResponse;
+    triggerRefresh();
+    return agentResponse;
   };
 
   const handleSendMessage = async () => {
     if (inputMessage.trim() === '') return;
-
-    console.log('handleSendMessage called with input:', inputMessage);
-    console.log('Current mode:', currentMode);
 
     const newUserMessage: ChatMessage = { role: 'user', content: inputMessage };
     setMessages((prevMessages) => [...prevMessages, newUserMessage]);
@@ -380,14 +115,9 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
     let assistantResponseContent: string;
 
     if (currentMode === 'agent') {
-      console.log('Using agent mode');
       assistantResponseContent = await handleAgentCommand(inputMessage);
-      console.log('Agent response:', assistantResponseContent);
     } else {
-      console.log('Using chat mode');
-      // Chat mode - send to Gemini API with user data context
       try {
-        // Get current user data for context
         const [tasks, projects, notes, ideas] = await Promise.all([
           getTasks(),
           getProjects(),
@@ -395,10 +125,12 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           getIdeas()
         ]);
         const userData = { tasks, projects, notes, ideas };
-        const response = await sendChatMessage(inputMessage, "chat", userData);
+        const currentModel = models.find(m => m.name === selectedModel);
+        const modelId = currentModel?.id || 'deepseek/deepseek-r1-0528';
+        const response = await sendChatMessage(inputMessage, "chat", userData, modelId);
         assistantResponseContent = response;
       } catch (error) {
-        console.error('Error sending message to Gemini API:', error);
+        console.error('Error sending message:', error);
         assistantResponseContent = 'Desculpe, não consegui obter uma resposta da IA.';
       }
     }
@@ -410,7 +142,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
 
   const toggleMode = () => {
     setCurrentMode((prevMode) => (prevMode === 'chat' ? 'agent' : 'chat'));
-    setMessages([]); // Clear messages when switching modes
+    setMessages([]);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -420,76 +152,90 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
     }
   };
 
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
   return (
-  <div className="flex flex-col h-full bg-[#1A1A1A] text-white rounded-lg shadow-lg w-full flex-grow">
-      {/* User Info Bar */}
-      <div className="flex items-center justify-between p-3 border-b border-[#333333] bg-[#18181b]">
-        <div className="flex items-center space-x-3">
-          {/* Vectal.ai Logo */}
-          <div className="w-8 h-8 flex items-center justify-center">
-            <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M50 0L100 25L50 50L0 25L50 0Z" fill="white"/>
-              <path d="M50 50L100 25L100 75L50 100L0 75L0 25L50 50Z" fill="#333333"/>
-            </svg>
-          </div>
-          {/* User avatar */}
-          <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
-            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <span className="text-sm font-medium text-white">Usuário</span>
-        </div>
-        {/* <button // Disabled auth
-          onClick={handleLogout}
-          className="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-all text-xs"
-        >
-          Logout
-        </button> */}
-      </div>
-  <div className="flex-grow p-4 overflow-y-auto space-y-4 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+    <div className="flex flex-col h-full bg-[#0A0A0B] text-white w-full flex-grow overflow-hidden">
+      {/* Messages Area */}
+      <div className="flex-grow p-6 overflow-y-auto space-y-6 no-scrollbar">
         {messages.length === 0 ? (
           <div className="text-center flex flex-col items-center justify-center h-full">
-            <div className="mb-4">
-              <svg width="60" height="60" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M50 0L100 25L50 50L0 25L50 0Z" fill="white"/>
-                <path d="M50 50L100 25L100 75L50 100L0 75L0 25L50 50Z" fill="#333333"/>
-              </svg>
+            <div className="mb-6">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
             </div>
-            <p className="text-xl text-white mb-8">Como posso ajudar?</p>
-            <div className="flex flex-col space-y-4">
-              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('me ajude com a tarefa vbn')}>me ajude com a tarefa vbn</Button>
-              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('vamos trabalhar na tarefa cvbn')}>vamos trabalhar na tarefa cvbn</Button>
-              <Button variant="secondary" className="bg-[#333333] text-white rounded-full py-3 px-6 border border-[#444444] hover:bg-[#444444]" onClick={() => setInputMessage('pesquise os próximos passos para a tarefa fghj')}>pesquise os próximos passos para a tarefa fghj</Button>
-            </div>
+            <p className="text-xl font-medium text-white/90 mb-8">Como posso ajudar?</p>
           </div>
         ) : (
-          <div className="w-full max-w-2xl mx-auto">
+          <div className="w-full max-w-3xl mx-auto space-y-6">
             {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex mb-4 ${
-                  message.role === 'user' ? 'justify-end' : 'justify-start'
-                }`}
-              >
-                <div className="relative group max-w-[70%]">
-                  <div
-                    className={`px-4 py-2 rounded-lg ${
-                      message.role === 'user'
-                        ? 'bg-[#333333] text-white rounded-br-none'
-                        : 'bg-[#444444] text-white rounded-bl-none'
-                    }`}
-                  >
-                    {message.content}
+              <div key={index} className="space-y-3">
+                {message.role === 'user' ? (
+                  <div className="flex justify-end">
+                    <div className="bg-[#1A1A1B] rounded-2xl px-4 py-3 max-w-[80%]">
+                      <p className="text-white/90">{message.content}</p>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => copyToClipboard(message.content)}
-                    className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-[#222]"
-                    title="Copiar"
-                  >
-                    <svg className="w-4 h-4 text-gray-400 hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" strokeWidth="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/></svg>
-                  </button>
-                </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-xs font-semibold text-purple-400 uppercase tracking-wider">PROACTIVE AGENT</span>
+                    </div>
+                    <div className="group relative">
+                      <div className="prose prose-invert max-w-none">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            p: ({node, ...props}) => <p className="mb-4 text-white/80" {...props} />,
+                            ul: ({node, ...props}) => <ul className="mb-4 ml-6 list-disc text-white/80" {...props} />,
+                            ol: ({node, ...props}) => <ol className="mb-4 ml-6 list-decimal text-white/80" {...props} />,
+                            li: ({node, ...props}) => <li className="mb-1 text-white/80" {...props} />,
+                            code: ({node, inline, ...props}: any) =>
+                              inline ? (
+                                <code className="bg-white/10 px-1.5 py-0.5 rounded text-sm text-purple-300" {...props} />
+                              ) : (
+                                <code className="block bg-[#1A1A1B] p-4 rounded-lg text-sm overflow-x-auto" {...props} />
+                              ),
+                            pre: ({node, ...props}) => <pre className="mb-4 overflow-x-auto" {...props} />,
+                            h1: ({node, ...props}) => <h1 className="text-2xl font-bold mb-4 text-white" {...props} />,
+                            h2: ({node, ...props}) => <h2 className="text-xl font-bold mb-3 text-white" {...props} />,
+                            h3: ({node, ...props}) => <h3 className="text-lg font-bold mb-2 text-white" {...props} />,
+                            a: ({node, ...props}) => <a className="text-purple-400 hover:text-purple-300 underline" {...props} />,
+                          }}
+                        >
+                          {message.content}
+                        </ReactMarkdown>
+                      </div>
+                      <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center space-x-2">
+                        <button
+                          onClick={() => copyToClipboard(message.content)}
+                          className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                          title="Copy"
+                        >
+                          <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <rect x="9" y="9" width="13" height="13" rx="2" strokeWidth="2"/>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" strokeWidth="2"/>
+                          </svg>
+                        </button>
+                        <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs up">
+                          <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
+                          </svg>
+                        </button>
+                        <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors" title="Thumbs down">
+                          <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
             <div ref={messagesEndRef} />
@@ -497,100 +243,90 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
         )}
       </div>
 
-      {/* Input area */}
-      <div className="p-4 bg-[#1A1A1A] border-t border-[#333333] flex items-center space-x-2">
-        <input
-          type="text"
-          className="flex-grow p-3 rounded-full bg-[#2C2C2C] text-white placeholder-[#888888] border border-[#3D3D3D] focus:outline-none focus:border-blue-500"
-          placeholder="Mensagem para Vectal..."
-          value={inputMessage}
-          onChange={(e) => setInputMessage(e.target.value)}
-          onKeyPress={handleKeyPress}
-          disabled={isLoading}
-        />
-        <div className="flex items-center space-x-2">
-          {/* Voice Icon */}
-          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[#333333] text-[#888888]">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
-            </svg>
-          </div>
-          <button
-            onClick={handleSendMessage}
-            className="bg-[#333333] text-white p-3 rounded-full focus:outline-none hover:bg-[#444444] disabled:opacity-50"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      {/* Input Area */}
+      <div className="p-6 border-t border-white/5">
+        <div className="max-w-3xl mx-auto">
+          <div className="flex items-center space-x-3 bg-[#1A1A1B] rounded-full px-4 py-3 border border-white/10">
+            {/* Plus Button */}
+            <button className="p-2 hover:bg-white/5 rounded-full transition-colors">
+              <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
               </svg>
-            ) : (
-              <svg className="w-5 h-5 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-              </svg>
-            )}
-          </button>
-        </div>
-      </div>
+            </button>
 
-      {/* Footer bar */}
-      <div className="flex items-center justify-between p-2 bg-[#1A1A1A] border-t border-[#333333] text-xs text-[#888888] relative">
-        <div className="flex items-center space-x-1 relative">
-          <span className="h-2 w-2 bg-[#2563EB] rounded-full"></span>
-          <button
-            className="flex items-center space-x-1 px-2 py-1 rounded hover:bg-[#232323] focus:outline-none"
-            onClick={() => setShowModelDropdown((v) => !v)}
-          >
-            <span>{selectedModel}</span>
-            <svg className={`w-3 h-3 ml-1 transition-transform ${showModelDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-          </button>
-          {showModelDropdown && (
-            <div className="absolute bottom-8 left-0 mb-2 w-48 bg-[#232323] border border-[#333] rounded-lg shadow-lg z-50 animate-fadeInUp">
-              {models.map((model) => (
-                <div
-                  key={model.name}
-                  className={`flex items-center px-4 py-2 text-sm cursor-pointer ${
-                    model.locked ? 'text-gray-500 cursor-not-allowed opacity-60' : 'hover:bg-white/10 text-white'
-                  }`}
-                  onClick={() => {
-                    if (!model.locked) {
-                      setSelectedModel(model.name);
-                      setShowModelDropdown(false);
-                    }
-                  }}
-                >
-                  <span className="flex-1">{model.name}</span>
-                  {model.locked && (
-                    <svg className="w-4 h-4 ml-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 17a2 2 0 002-2v-2a2 2 0 00-2-2 2 2 0 00-2 2v2a2 2 0 002 2zm6-2V9a6 6 0 10-12 0v6a2 2 0 002 2h8a2 2 0 002-2z"/></svg>
-                  )}
+            {/* Input */}
+            <input
+              type="text"
+              className="flex-grow bg-transparent text-white placeholder-white/40 focus:outline-none"
+              placeholder="Ask Vectal anything"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyPress={handleKeyPress}
+              disabled={isLoading}
+            />
+
+            {/* Model Selector */}
+            <div className="relative">
+              <button
+                className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors"
+                onClick={() => setShowModelDropdown((v) => !v)}
+              >
+                <span className="text-sm text-white/80">{selectedModel}</span>
+                <svg className={`w-4 h-4 text-white/60 transition-transform ${showModelDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </button>
+              {showModelDropdown && (
+                <div className="absolute bottom-12 right-0 w-56 rounded-xl bg-[#1A1A1B] border border-white/10 shadow-2xl z-50 overflow-hidden">
+                  {models.map((model) => (
+                    <div
+                      key={model.name}
+                      className={`flex items-center px-4 py-3 text-sm cursor-pointer transition-all ${
+                        model.locked ? 'text-gray-600 cursor-not-allowed' : 'hover:bg-white/5 text-white/80 hover:text-white'
+                      } ${selectedModel === model.name ? 'bg-white/10' : ''}`}
+                      onClick={() => {
+                        if (!model.locked) {
+                          setSelectedModel(model.name);
+                          setShowModelDropdown(false);
+                        }
+                      }}
+                    >
+                      <span className="flex-1">{model.displayName}</span>
+                      {model.locked && (
+                        <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 17a2 2 0 002-2v-2a2 2 0 00-2-2 2 2 0 00-2 2v2a2 2 0 002 2zm6-2V9a6 6 0 10-12 0v6a2 2 0 002 2h8a2 2 0 002-2z"/>
+                        </svg>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          )}
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button onClick={toggleMode} variant="secondary" className="px-3 py-1 rounded-md bg-[#333333] text-white border border-[#444444] text-xs h-8">
-            {currentMode === 'chat' ? 'Chat' : 'Agente'}
-          </Button>
-          {/* Ultra Search Icon */}
-          <button
-            onClick={() => setCurrentMode('deep-research')}
-            className="p-2 rounded-full hover:bg-white/20 text-gray-400 hover:text-white transition"
-            title="Pesquisa Profunda"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-          </button>
+
+            {/* Microphone Button */}
+            <button className="p-2 hover:bg-white/5 rounded-full transition-colors">
+              <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+              </svg>
+            </button>
+
+            {/* Send Button */}
+            <button
+              onClick={handleSendMessage}
+              disabled={isLoading || !inputMessage.trim()}
+              className="p-2 rounded-full bg-purple-600 hover:bg-purple-700 disabled:bg-white/10 disabled:cursor-not-allowed transition-colors"
+            >
+              {isLoading ? (
+                <div className="w-5 h-5 rounded-full animate-spin border-2 border-white/20 border-t-white" />
+              ) : (
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-
-      {/* Ultra Search Modal */}
-        {currentMode === 'deep-research' && (
-          <div className="mb-4 p-3 bg-white/10 border border-white rounded text-white flex items-center space-x-2">
-            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <span>Ultra Search: Modo de Pesquisa Profunda Ativo</span>
-          </div>
-        )}
     </div>
   );
 };

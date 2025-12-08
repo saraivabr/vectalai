@@ -1,31 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { Project, getProjects, updateProject, deleteProject, addProject } from '../utils/storage';
+import { Project, getProjects, addProject, updateProject, deleteProject, Task, getTasks } from '../utils/storage';
 import Card from './UI/Card';
 import Button from './UI/Button';
 import { useRefresh } from '../contexts/RefreshContext';
-import { Plus, Pencil } from 'lucide-react'; // Added Pencil for consistency with IdeasList
+import { FolderPlus, Trash2, Edit, Plus, X, Check } from 'lucide-react';
+
+const colorOptions = [
+  { name: 'Roxo', value: '#A855F7' },
+  { name: 'Azul', value: '#3B82F6' },
+  { name: 'Ciano', value: '#06B6D4' },
+  { name: 'Verde', value: '#22C55E' },
+  { name: 'Amarelo', value: '#F59E0B' },
+  { name: 'Rosa', value: '#EC4899' },
+  { name: 'Vermelho', value: '#EF4444' },
+];
 
 interface ProjectCreationCardProps {
   onClose: () => void;
   onProjectCreated: () => void;
 }
 
-interface ProjectEditCardProps {
-  onClose: () => void;
-  onProjectUpdated: () => void;
-  project: Project;
-}
-
 const ProjectCreationCard: React.FC<ProjectCreationCardProps> = ({ onClose, onProjectCreated }) => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [color, setColor] = useState('#A855F7');
   const [context, setContext] = useState('');
-  const [excludeUserContext, setExcludeUserContext] = useState(false);
-  const [selectedColor, setSelectedColor] = useState<string>('#007bff');
-  const colors = [
-    '#007bff', '#6f42c1', '#e83e8c', '#dc3545', '#fd7e14', '#ffc107', '#28a745', '#20c997', '#17a2b8', '#6c757d', '#343a40', '#f8f9fa',
-    '#6610f2', '#6f42c1', '#d63384', '#fd7e14', '#ffc107', '#28a745', '#20c997', '#17a2b8', '#6c757d', '#343a40', '#f8f9fa',
-  ];
+
   const handleCreate = async () => {
     if (!name.trim()) return;
     const newProject: Omit<Project, 'id'> = {
@@ -33,397 +33,217 @@ const ProjectCreationCard: React.FC<ProjectCreationCardProps> = ({ onClose, onPr
       description: description.trim(),
       createdAt: new Date().toISOString(),
       context: context.trim(),
-      excludeUserContext,
-      color: selectedColor,
+      excludeUserContext: false,
+      color,
     };
-    const docRef = await addProject(newProject as Project);
-    // Optionally, fetch projects again to update local state with Firestore IDs
+    await addProject(newProject as Project);
     onProjectCreated();
     onClose();
   };
 
   return (
-    <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-[#222222] border border-[#333333] rounded-lg shadow-lg relative">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-white">Novo Projeto</h2>
-        <button onClick={onClose} className="text-gray-400 hover:text-white">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop animate-fade-in">
+      <Card variant="glass" className="w-full max-w-lg p-6 animate-scale-in border border-white/10">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-bold gradient-text">Novo Projeto</h2>
+          <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all">
+            <X size={20} />
+          </button>
+        </div>
 
-      <div>
-        <label htmlFor="projectName" className="block text-sm font-medium text-gray-300 mb-1">Nome do Projeto</label>
-        <input
-          id="projectName"
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Digite o nome do projeto..."
-          className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-300 mb-1">Descrição (opcional)</label>
-        <textarea
-          id="description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Breve descrição do projeto..."
-          className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[80px] resize-y"
-        />
-      </div>
-
-      <div>
-        <h3 className="text-sm font-medium text-gray-300 mb-1">Projeto em equipe <span className="text-gray-500 cursor-pointer">Upgrade para compartilhar →</span></h3>
-      </div>
-
-      <div>
-        <label htmlFor="context" className="block text-sm font-medium text-gray-300 mb-1">Contexto (opcional)</label>
-        <textarea
-          id="context"
-          value={context}
-          onChange={(e) => setContext(e.target.value)}
-          placeholder="Contexto adicional para o projeto..."
-          className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[120px] resize-y"
-        />
-      </div>
-
-      <div className="flex items-center justify-between">
-        <label htmlFor="excludeUserContext" className="text-sm font-medium text-gray-300">Excluir contexto do usuário</label>
-        <div className="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+        <div className="space-y-4">
           <input
-            type="checkbox"
-            name="toggle"
-            id="excludeUserContext"
-            checked={excludeUserContext}
-            onChange={() => setExcludeUserContext(!excludeUserContext)}
-            className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"
-            style={{ left: excludeUserContext ? 'calc(100% - 1.5rem)' : '0.25rem', top: '0.25rem', transition: 'left 0.2s ease-in-out', boxShadow: 'none' }}
+            type="text"
+            placeholder="Nome do projeto"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full p-4 rounded-xl bg-[#1F1F23] border border-white/10 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all"
           />
-          <label htmlFor="excludeUserContext" className="toggle-label block overflow-hidden h-8 rounded-full bg-[#444444] cursor-pointer"></label>
-        </div>
-      </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-300 mb-2">Cor</label>
-        <div className="flex flex-wrap gap-2">
-          {colors.map((color, index) => (
-            <div
-              key={index}
-              className={`w-6 h-6 rounded-full cursor-pointer border-2 ${selectedColor === color ? 'border-white' : 'border-transparent'}`}
-              style={{ backgroundColor: color }}
-              onClick={() => setSelectedColor(color)}
-            ></div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex justify-end pt-4">
-        <Button
-          variant="primary"
-          onClick={handleCreate}
-          className={`px-4 py-2 rounded-lg ${!name.trim() ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : ''}`}
-          disabled={!name.trim()}
-        >
-          Criar Projeto
-        </Button>
-      </div>
-
-      <style jsx>{`
-        .toggle-checkbox:checked + .toggle-label {
-          background-color: var(--accent-color);
-        }
-      `}</style>
-    </Card>
-  );
-};
-
-const ProjectEditCard: React.FC<ProjectEditCardProps> = ({ onClose, onProjectUpdated, project }) => {
-  const [name, setName] = useState(project.name);
-  const [description, setDescription] = useState(project.description || '');
-  const [context, setContext] = useState(project.context || '');
-  const [excludeUserContext, setExcludeUserContext] = useState(project.excludeUserContext || false);
-  const [selectedColor, setSelectedColor] = useState<string>(project.color || '#007bff');
-
-  const colors = [
-    '#007bff', '#6f42c1', '#e83e8c', '#dc3545', '#fd7e14', '#ffc107', '#28a745', '#20c997', '#17a2b8', '#6c757d', '#343a40', '#f8f9fa',
-    '#6610f2', '#6f42c1', '#d63384', '#fd7e14', '#ffc107', '#28a745', '#20c997', '#17a2b8', '#6c757d', '#343a40', '#f8f9fa',
-  ];
-
-  const handleUpdate = () => {
-    if (!name.trim()) return;
-
-    const updatedProject: Project = {
-      ...project,
-      name: name.trim(),
-      description: description.trim(),
-      context: context.trim(),
-      excludeUserContext,
-      color: selectedColor,
-    };
-
-    (async () => {
-      const projects = await getProjects();
-      const exists = projects.find(p => p.id === updatedProject.id);
-      if (exists) {
-        try {
-          if (typeof updatedProject.id === 'string') {
-            await updateProject(updatedProject.id, updatedProject);
-          } else {
-            throw new Error('Project ID is missing or invalid.');
-          }
-          onProjectUpdated();
-          onClose();
-        } catch (err: any) {
-          alert('Falha ao atualizar projeto. Pode não existir no Firestore.');
-          // Optionally, refresh local state from Firestore here
-        }
-      } else {
-        alert('Projeto não existe. Não é possível atualizar.');
-      }
-    })();
-  };
-
-  return (
-    <Card variant="elevated" className="p-6 space-y-4 w-[600px] bg-[#222222] border border-[#333333] rounded-lg shadow-lg relative">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-white">Editar Projeto</h2>
-        <button onClick={onClose} className="text-gray-400 hover:text-white">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div>
-        <label htmlFor="editProjectName" className="block text-sm font-medium text-gray-300 mb-1">Nome do Projeto</label>
-        <input
-          id="editProjectName"
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Digite o nome do projeto..."
-          className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="editDescription" className="block text-sm font-medium text-gray-300 mb-1">Descrição (opcional)</label>
-        <textarea
-          id="editDescription"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Breve descrição do projeto..."
-          className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[80px] resize-y"
-        />
-      </div>
-
-      <div>
-        <h3 className="text-sm font-medium text-gray-300 mb-1">Projeto em equipe <span className="text-gray-500 cursor-pointer">Upgrade para compartilhar →</span></h3>
-      </div>
-
-      <div>
-        <label htmlFor="editContext" className="block text-sm font-medium text-gray-300 mb-1">Contexto (opcional)</label>
-        <textarea
-          id="editContext"
-          value={context}
-          onChange={(e) => setContext(e.target.value)}
-          placeholder="Contexto adicional para o projeto..."
-          className="w-full px-4 py-2 bg-[#2a2a2a] border border-[#444444] text-white rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] min-h-[120px] resize-y"
-        />
-      </div>
-
-      <div className="flex items-center justify-between">
-        <label htmlFor="editExcludeUserContext" className="text-sm font-medium text-gray-300">Excluir contexto do usuário</label>
-        <div className="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
-          <input
-            type="checkbox"
-            name="toggle"
-            id="editExcludeUserContext"
-            checked={excludeUserContext}
-            onChange={() => setExcludeUserContext(!excludeUserContext)}
-            className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"
-            style={{ left: excludeUserContext ? 'calc(100% - 1.5rem)' : '0.25rem', top: '0.25rem', transition: 'left 0.2s ease-in-out', boxShadow: 'none' }}
+          <textarea
+            placeholder="Descrição (opcional)"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            className="w-full p-4 rounded-xl bg-[#1F1F23] border border-white/10 text-white placeholder-gray-500 focus:border-purple-500 transition-all resize-none"
           />
-          <label htmlFor="editExcludeUserContext" className="toggle-label block overflow-hidden h-8 rounded-full bg-[#444444] cursor-pointer"></label>
+
+          <textarea
+            placeholder="Contexto para IA (opcional)"
+            value={context}
+            onChange={(e) => setContext(e.target.value)}
+            rows={2}
+            className="w-full p-4 rounded-xl bg-[#1F1F23] border border-white/10 text-white placeholder-gray-500 focus:border-purple-500 transition-all resize-none"
+          />
+
+          <div>
+            <p className="text-sm text-gray-400 mb-3">Cor do projeto</p>
+            <div className="flex gap-2">
+              {colorOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => setColor(option.value)}
+                  className={`
+                    w-10 h-10 rounded-xl transition-all duration-300
+                    ${color === option.value ? 'ring-2 ring-white ring-offset-2 ring-offset-[#18181B] scale-110' : 'hover:scale-105'}
+                  `}
+                  style={{ backgroundColor: option.value }}
+                >
+                  {color === option.value && (
+                    <Check size={16} className="text-white mx-auto" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Button onClick={handleCreate} variant="primary" className="w-full py-4" glow>
+            Criar Projeto
+          </Button>
         </div>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-300 mb-2">Cor</label>
-        <div className="flex flex-wrap gap-2">
-          {colors.map((color, index) => (
-            <div
-              key={index}
-              className={`w-6 h-6 rounded-full cursor-pointer border-2 ${selectedColor === color ? 'border-white' : 'border-transparent'}`}
-              style={{ backgroundColor: color }}
-              onClick={() => setSelectedColor(color)}
-            ></div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex justify-end pt-4">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-all"
-        >
-          Cancelar
-        </button>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            const confirmDelete = window.confirm(`Tem certeza que deseja excluir o projeto "${project.name}"?`);
-            if (confirmDelete) {
-              (async () => {
-                console.log('Deleting project with id:', project.id);
-                if (typeof project.id === 'string') {
-                  try {
-                    await deleteProject(project.id);
-                    onProjectUpdated();
-                    onClose();
-                  } catch (err) {
-                    alert('Falha ao excluir projeto. Verifique as regras do Firestore.');
-                  }
-                } else {
-                  alert('ID do projeto inválido. Não é possível excluir.');
-                }
-              })();
-            }
-          }}
-          className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all"
-        >
-          Excluir Projeto
-        </Button>
-        <Button
-          variant="primary"
-          onClick={handleUpdate}
-          className={`px-4 py-2 rounded-lg ${!name.trim() ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : ''}`}
-          disabled={!name.trim()}
-        >
-          Salvar Alterações
-        </Button>
-      </div>
-
-      <style jsx>{`
-        .toggle-checkbox:checked + .toggle-label {
-          background-color: var(--accent-color);
-        }
-      `}</style>
-    </Card>
+      </Card>
+    </div>
   );
 };
 
 const ProjectsList: React.FC = () => {
   const [projects, setProjectsState] = useState<Project[]>([]);
+  const [tasks, setTasksState] = useState<Task[]>([]);
   const [showCreationCard, setShowCreationCard] = useState(false);
-  const [editingProject, setEditingProject] = useState<Project | null>(null);
   const { refreshKey, triggerRefresh } = useRefresh();
 
   useEffect(() => {
-    (async () => {
-      const projects = await getProjects();
-      console.log('Fetched projects:', projects);
-  setProjectsState((projects as Project[]).filter(p => p.id && p.name && p.createdAt));
-    })();
+    async function fetchData() {
+      const [projects, tasks] = await Promise.all([getProjects(), getTasks()]);
+      setProjectsState((projects as Project[]).filter(p => p.id && p.name && p.createdAt));
+      setTasksState(tasks as Task[]);
+    }
+    fetchData();
   }, [refreshKey]);
 
-  const handleProjectCreated = () => {
-    triggerRefresh();
+  const handleDeleteProject = async (id: string) => {
+    const confirmDelete = window.confirm('Tem certeza que deseja excluir este projeto?');
+    if (confirmDelete) {
+      await deleteProject(id);
+      triggerRefresh();
+    }
   };
 
-  const handleProjectUpdated = () => {
-    triggerRefresh();
-    setEditingProject(null);
+  const getProjectTasks = (projectId: string) => {
+    return tasks.filter(t => t.projectId === projectId);
+  };
+
+  const getProjectProgress = (projectId: string) => {
+    const projectTasks = getProjectTasks(projectId);
+    if (projectTasks.length === 0) return 0;
+    const completed = projectTasks.filter(t => t.completed).length;
+    return Math.round((completed / projectTasks.length) * 100);
   };
 
   return (
-  <div className="flex flex-col items-center w-full px-4" style={{ background: '#000', minHeight: '100vh' }}>
-      <div className="w-full max-w-2xl mx-auto"> {/* This div ensures horizontal centering of the content area */}
-        {/* Header: Project title and Adicionar Projeto button */}
-        <div className="flex justify-between items-center mb-6 mt-4">
-          <h1 className="text-2xl font-semibold text-gray-200">Projetos <span className="text-gray-500 text-base font-normal ml-2">{projects.length}</span></h1>
-          <Button
-            onClick={() => setShowCreationCard(true)}
-            variant="ghost"
-            size="sm"
-            className="text-gray-400 hover:text-gray-200 transition-colors duration-200"
-          >
-            <Pencil className="w-5 h-5" /> {/* Using Pencil icon for consistency */}
-          </Button>
+    <div className="flex flex-col h-full w-full max-w-4xl mx-auto p-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold gradient-text">Projetos</h1>
+          <p className="text-gray-400 mt-1">{projects.length} projetos</p>
         </div>
-
-        {/* Empty State / Projects List */}
-        {projects.length === 0 ? (
-          <div className="mt-8 flex flex-col items-center justify-center p-8 bg-[#1a1a1a] border border-[#333333] rounded-lg shadow-lg text-center h-[300px]">
-            <p className="text-xl font-semibold text-gray-200 mb-2">Sua caixa de projetos está vazia</p>
-            <p className="text-gray-400 mb-4">Adicione seu primeiro projeto para começar</p>
-            <Button variant="primary" onClick={() => setShowCreationCard(true)}
-              className="bg-[#333333] text-white hover:bg-[#444444] px-6 py-2 rounded-lg shadow-md"
-            >
-              <Plus className="w-5 h-5 mr-2" />
-              Adicionar Projeto
-            </Button>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-2">
-            {projects.map(project => (
-              <Card
-                key={project.id}
-                className="p-4 rounded-lg bg-[#2a2a2a] shadow-sm flex flex-col cursor-pointer"
-                onClick={() => setEditingProject(project)}
-              >
-                <div className="flex justify-between items-center mb-2">
-                  <div className="flex items-center space-x-2">
-                    {project.color && (
-                      <span
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: project.color }}
-                      ></span>
-                    )}
-                    <h3 className="text-lg font-semibold text-gray-200">{project.name}</h3>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => { e.stopPropagation(); setEditingProject(project); }}
-                    className="text-gray-400 hover:text-gray-200 p-1"
-                  >
-                    <Pencil className="w-4 h-4" /> {/* Using Pencil icon for consistency */}
-                  </Button>
-                </div>
-                {project.description && <p className="text-gray-300 text-sm mb-2">{project.description}</p>}
-                {project.context && <p className="text-gray-400 text-xs italic mb-2">Contexto: {project.context}</p>}
-                <div className="flex items-center text-gray-500 text-xs">
-                  Criado: {new Date(project.createdAt).toLocaleDateString('pt-BR')}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+        <Button onClick={() => setShowCreationCard(true)} variant="primary" size="md">
+          <Plus size={18} />
+          <span>Novo Projeto</span>
+        </Button>
       </div>
 
-      {/* Existing modals for ProjectCreationCard and ProjectEditCard */}
-      {showCreationCard && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-          <ProjectCreationCard
-            onClose={() => setShowCreationCard(false)}
-            onProjectCreated={handleProjectCreated}
-          />
+      {/* Projects Grid */}
+      {projects.length === 0 ? (
+        <div className="text-center py-16">
+          <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
+            <FolderPlus className="w-10 h-10 text-gray-600" />
+          </div>
+          <p className="text-xl font-semibold text-gray-400 mb-2">Nenhum projeto ainda</p>
+          <p className="text-gray-500">Crie seu primeiro projeto para organizar suas tarefas</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {projects.map((project, index) => {
+            const projectTasks = getProjectTasks(project.id || '');
+            const progress = getProjectProgress(project.id || '');
+
+            return (
+              <div
+                key={project.id}
+                className="group relative rounded-2xl bg-[#18181B] border border-white/5 hover:border-white/10 overflow-hidden transition-all duration-300 hover:-translate-y-1 animate-slide-up"
+                style={{ animationDelay: `${index * 0.05}s` }}
+              >
+                {/* Color accent bar */}
+                <div
+                  className="h-1 w-full"
+                  style={{ backgroundColor: project.color || '#A855F7' }}
+                />
+
+                <div className="p-5">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center"
+                        style={{ backgroundColor: `${project.color || '#A855F7'}20` }}
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          style={{ color: project.color || '#A855F7' }}
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-white">{project.name}</h3>
+                        <p className="text-xs text-gray-500">{projectTasks.length} tarefas</p>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => handleDeleteProject(project.id || '')}
+                      className="opacity-0 group-hover:opacity-100 p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+
+                  {project.description && (
+                    <p className="text-sm text-gray-400 mb-4 line-clamp-2">{project.description}</p>
+                  )}
+
+                  {/* Progress bar */}
+                  <div className="mt-4">
+                    <div className="flex justify-between text-xs text-gray-500 mb-2">
+                      <span>Progresso</span>
+                      <span>{progress}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${progress}%`,
+                          background: `linear-gradient(90deg, ${project.color || '#A855F7'}, #3B82F6)`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      {editingProject && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-          <ProjectEditCard
-            onClose={() => setEditingProject(null)}
-            onProjectUpdated={handleProjectUpdated}
-            project={editingProject}
-          />
-        </div>
+      {showCreationCard && (
+        <ProjectCreationCard
+          onClose={() => setShowCreationCard(false)}
+          onProjectCreated={() => triggerRefresh()}
+        />
       )}
     </div>
   );
