@@ -126,7 +126,14 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
   const [view, setView] = useState<'list' | 'kanban'>('list');
   const [priorityFilter, setPriorityFilter] = useState<Task['importance'] | 'all'>('all');
   const [selectedProjectFilter, setSelectedProjectFilter] = useState<string | 'all'>(initialProjectFilter || 'all');
+  const [showAIToolkit, setShowAIToolkit] = useState(false);
   const { refreshKey, triggerRefresh } = useRefresh();
+
+  const aiToolkitActions = [
+    { id: 'cleanup', label: 'Cleanup', icon: '↑↓', description: 'Organizar e limpar tarefas' },
+    { id: 'refocus', label: 'Re-focus', icon: '◎', description: 'Focar nas tarefas importantes', highlighted: true },
+    { id: 'deprioritize', label: 'De-Prioritize', icon: '↓', description: 'Reduzir prioridade de tarefas' },
+  ];
 
   // Update project filter when prop changes
   useEffect(() => {
@@ -166,6 +173,27 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
     if (!projectId) return null;
     return projects.find(p => p.id === projectId);
   };
+
+  const handleAIToolkitAction = (actionId: string) => {
+    const action = aiToolkitActions.find(a => a.id === actionId);
+    if (action) {
+      alert(`✨ ${action.label}: ${action.description}`);
+    }
+    setShowAIToolkit(false);
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (showAIToolkit && !target.closest('.ai-toolkit-dropdown')) {
+        setShowAIToolkit(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showAIToolkit]);
 
   // Filter tasks based on priority and project filters
   const filteredTasks = tasks.filter(task => {
@@ -280,13 +308,40 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
           )}
         </div>
 
-        <button
-          onClick={() => setShowCreationCard(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 transition-all"
-        >
-          <Sparkles size={16} />
-          <span className="text-sm font-medium">Ferramentas IA</span>
-        </button>
+        <div className="relative ai-toolkit-dropdown">
+          <button
+            onClick={() => setShowAIToolkit(!showAIToolkit)}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 transition-all"
+          >
+            <Sparkles size={16} />
+            <span className="text-sm font-medium">AI Toolkit</span>
+            <ChevronDown size={16} className={`transition-transform ${showAIToolkit ? 'rotate-180' : ''}`} />
+          </button>
+
+          {showAIToolkit && (
+            <div className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-neutral-900 border border-neutral-800 shadow-2xl z-50 overflow-hidden animate-scale-in">
+              {aiToolkitActions.map((action) => (
+                <button
+                  key={action.id}
+                  onClick={() => handleAIToolkitAction(action.id)}
+                  className={`w-full px-4 py-3 flex items-center gap-3 transition-all ${
+                    action.highlighted
+                      ? 'bg-green-500/20 hover:bg-green-500/30 border-l-2 border-green-500'
+                      : 'hover:bg-white/5'
+                  }`}
+                >
+                  <span className="text-xl">{action.icon}</span>
+                  <div className="flex-1 text-left">
+                    <div className={`text-sm font-medium ${action.highlighted ? 'text-green-400' : 'text-neutral-200'}`}>
+                      {action.label}
+                    </div>
+                    <div className="text-xs text-neutral-500">{action.description}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Task List */}

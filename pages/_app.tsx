@@ -6,8 +6,10 @@ import Sidebar from '../components/Sidebar';
 import RightSidebar from '../components/RightSidebar';
 import ChatScreen from '../components/ChatScreen';
 import UserContext from '../components/UserContext';
+import StreakBadge from '../components/StreakBadge';
 import { RefreshProvider } from '../contexts/RefreshContext';
 import { SessionProvider } from '../contexts/SessionContext';
+import { updateStreak, getStreak } from '../utils/storage';
 // import AuthScreen from '../components/AuthScreen'; // Disabled auth
 // import { SessionProvider, useSession } from 'next-auth/react'; // Disabled auth
 
@@ -23,12 +25,20 @@ function AppContent({ Component, pageProps, router }: AppProps) {
   const [loading, setLoading] = React.useState(true);
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
   const [currentView, setCurrentView] = React.useState<'chat' | 'tasks' | 'notes' | 'memories'>('chat');
+  const [streak, setStreak] = React.useState(0);
 
   React.useEffect(() => {
     import('../utils/firebase').then(({ auth }) => {
-      const unsubscribe = auth.onAuthStateChanged(user => {
+      const unsubscribe = auth.onAuthStateChanged(async (user) => {
         setIsAuthenticated(!!user);
         setLoading(false);
+
+        // Update and get streak when user is authenticated
+        if (user) {
+          const currentStreak = await updateStreak(user.uid);
+          setStreak(currentStreak);
+        }
+
         // Only redirect to /auth if not authenticated and not already on /auth
         if (!user && typeof window !== 'undefined' && window.location.pathname !== '/auth') {
           window.location.href = '/auth';
@@ -74,8 +84,9 @@ function AppContent({ Component, pageProps, router }: AppProps) {
             {/* User Context Dropdown */}
             <UserContext />
 
-            {/* Header with Toggle */}
-            <div className="flex items-center justify-center h-16 border-b border-white/10">
+            {/* Header with Toggle and Streak */}
+            <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
+              <div className="flex-1"></div>
               <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
                 <button
                   onClick={() => setCurrentView('chat')}
@@ -107,6 +118,9 @@ function AppContent({ Component, pageProps, router }: AppProps) {
                 >
                   notas
                 </button>
+              </div>
+              <div className="flex-1 flex justify-end">
+                <StreakBadge streak={streak} showLabel={true} />
               </div>
             </div>
 

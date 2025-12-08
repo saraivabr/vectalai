@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
+import { useRouter } from 'next/router';
+import CalendarModal from './modals/CalendarModal';
 
 interface RightSidebarProps {
   onViewChange?: (view: string) => void;
 }
 
 const RightSidebar: React.FC<RightSidebarProps> = ({ onViewChange }) => {
+  const router = useRouter();
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -37,6 +40,9 @@ const RightSidebar: React.FC<RightSidebarProps> = ({ onViewChange }) => {
       case 'chat':
         onViewChange?.('chat');
         break;
+      case 'workflows':
+        router.push('/workflows');
+        break;
     }
   };
 
@@ -46,6 +52,11 @@ const RightSidebar: React.FC<RightSidebarProps> = ({ onViewChange }) => {
       id: 'calendar',
       badge: getCurrentDate().toString(),
       path: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
+    },
+    {
+      name: 'Workflows',
+      id: 'workflows',
+      path: 'M13 10V3L4 14h7v7l9-11h-7z'
     },
     {
       name: 'Copiar',
@@ -133,43 +144,7 @@ const RightSidebar: React.FC<RightSidebarProps> = ({ onViewChange }) => {
   return (
     <>
       {/* Calendar Modal */}
-      {showCalendar && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowCalendar(false)}>
-          <div className="bg-[#1A1A1D] border border-gray-700 rounded-lg p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-white">Calendário</h2>
-              <button onClick={() => setShowCalendar(false)} className="text-gray-400 hover:text-white">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="text-gray-300">
-              <div className="mb-4">
-                <h3 className="text-lg font-semibold mb-2">
-                  {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
-                </h3>
-              </div>
-              <div className="grid grid-cols-7 gap-2 text-center">
-                {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(day => (
-                  <div key={day} className="text-xs font-semibold text-gray-500">{day}</div>
-                ))}
-                {Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth(), 1).getDay() }).map((_, i) => (
-                  <div key={`empty-${i}`} className="p-2"></div>
-                ))}
-                {Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() }).map((_, i) => (
-                  <div
-                    key={i + 1}
-                    className={`p-2 rounded ${i + 1 === new Date().getDate() ? 'bg-blue-500 text-white' : 'hover:bg-gray-700'}`}
-                  >
-                    {i + 1}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CalendarModal isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
 
       {/* Search Modal */}
       {showSearch && (

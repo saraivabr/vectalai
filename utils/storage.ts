@@ -26,6 +26,10 @@ export interface Note {
   id?: string;
   content: string;
   createdAt: string;
+  pinned?: boolean;
+  savedByAI?: boolean;
+  type?: 'note' | 'memory';
+  projectId?: string;
 }
 
 export interface Idea {
@@ -61,8 +65,18 @@ export interface UserContext {
   updatedAt?: string;
 }
 
+export interface Workflow {
+  id?: string;
+  name: string;
+  trigger: 'chat_message_sent' | 'task_created' | 'task_completed';
+  action: 'save_memory' | 'create_task' | 'send_notification';
+  enabled: boolean;
+  lastExecution?: string;
+  createdAt: string;
+}
 
-import { db, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from './firebase-db';
+
+import { db, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, getDoc, setDoc } from './firebase-db';
 
 // Firestore CRUD for Tasks
 export const getTasks = async () => {
@@ -107,6 +121,9 @@ export const updateNote = async (id: string, data: Partial<Note>) => {
 };
 export const deleteNote = async (id: string) => {
   return await deleteDoc(doc(db, 'notes', id));
+};
+export const pinNote = async (id: string, pinned: boolean) => {
+  return await updateDoc(doc(db, 'notes', id), { pinned });
 };
 
 // Firestore CRUD for Ideas
@@ -211,4 +228,161 @@ export const getFeedbackByMessageId = async (messageId: string) => {
   const snapshot = await getDocs(collection(db, 'feedback'));
   const feedbacks = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as Feedback[];
   return feedbacks.find(f => f.messageId === messageId) || null;
+};
+
+// Streak Management Functions
+export const updateStreak = async (userId: string) => {
+  try {
+    const today = new Date().toDateString();
+    const userRef = doc(db, 'userStats', userId);
+    const stats = await getDoc(userRef);
+    const data = stats.data();
+
+    if (data?.lastActiveDate !== today) {
+      const yesterday = new Date(Date.now() - 86400000).toDateString();
+      const newStreak = data?.lastActiveDate === yesterday ? (data.dayStreak || 0) + 1 : 1;
+      await setDoc(userRef, {
+        dayStreak: newStreak,
+        lastActiveDate: today
+      }, { merge: true });
+      return newStreak;
+    }
+    return data?.dayStreak || 1;
+  } catch (error) {
+    console.error('Error updating streak:', error);
+    return 0;
+  }
+};
+
+export const getStreak = async (userId: string) => {
+  try {
+    const userRef = doc(db, 'userStats', userId);
+    const stats = await getDoc(userRef);
+    return stats.data()?.dayStreak || 0;
+  } catch (error) {
+    console.error('Error getting streak:', error);
+    return 0;
+  }
+};
+
+// Firestore CRUD for Workflows
+export const getWorkflows = async () => {
+  const snapshot = await getDocs(collection(db, 'workflows'));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+};
+
+export const addWorkflow = async (workflow: Workflow) => {
+  return await addDoc(collection(db, 'workflows'), workflow);
+};
+
+export const updateWorkflow = async (id: string, data: Partial<Workflow>) => {
+  return await updateDoc(doc(db, 'workflows', id), data);
+};
+
+export const deleteWorkflow = async (id: string) => {
+  return await deleteDoc(doc(db, 'workflows', id));
+};
+
+// User Stats Interface
+export interface UserStats {
+  id?: string;
+  userId?: string;
+  todayRank: number;
+  globalRank: number;
+  tasksCompleted: number;
+  messagesSent: number;
+  dayStreak: number;
+  lastActiveDate: string;
+  username: string;
+}
+
+// Firestore CRUD for User Stats
+export const getUserStats = async (userId: string): Promise<UserStats | null> => {
+  try {
+    const snapshot = await getDocs(collection(db, 'userStats'));
+    const stats = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as UserStats[];
+    const userStats = stats.find(s => s.userId === userId);
+
+    if (!userStats) {
+      // Create default stats if not found
+      const defaultStats: UserStats = {
+        userId,
+        todayRank: 0,
+        globalRank: 0,
+        tasksCompleted: 0,
+        messagesSent: 0,
+        dayStreak: 0,
+        lastActiveDate: new Date().toISOString(),
+        username: '',
+      };
+      const docRef = await addDoc(collection(db, 'userStats'), defaultStats);
+      return { ...defaultStats, id: docRef.id };
+    }
+
+    return userStats;
+  } catch (error) {
+    console.error('Error getting user stats:', error);
+    return null;
+  }
+};
+
+export const updateUserStats = async (userId: string, data: Partial<UserStats>) => {
+  try {
+    const snapshot = await getDocs(collection(db, 'userStats'));
+    const stats = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as UserStats[];
+    const existingStats = stats.find(s => s.userId === userId);
+
+    const statsData = {
+      ...data,
+      userId,
+      lastActiveDate: new Date().toISOString(),
+    };
+
+    if (existingStats && existingStats.id) {
+      return await updateDoc(doc(db, 'userStats', existingStats.id), statsData);
+    } else {
+      return await addDoc(collection(db, 'userStats'), statsData);
+    }
+  } catch (error) {
+    console.error('Error updating user stats:', error);
+    throw error;
+  }
+};
+
+export const incrementTasksCompleted = async (userId: string) => {
+  const stats = await getUserStats(userId);
+  if (stats) {
+    await updateUserStats(userId, {
+      tasksCompleted: (stats.tasksCompleted || 0) + 1,
+    });
+  }
+};
+
+export const incrementMessagesSent = async (userId: string) => {
+  const stats = await getUserStats(userId);
+  if (stats) {
+    await updateUserStats(userId, {
+      messagesSent: (stats.messagesSent || 0) + 1,
+    });
+  }
+};
+
+export const updateDayStreak = async (userId: string) => {
+  const stats = await getUserStats(userId);
+  if (stats) {
+    const lastActive = new Date(stats.lastActiveDate);
+    const today = new Date();
+    const daysDiff = Math.floor((today.getTime() - lastActive.getTime()) / (1000 * 60 * 60 * 24));
+
+    let newStreak = stats.dayStreak || 0;
+    if (daysDiff === 1) {
+      newStreak += 1;
+    } else if (daysDiff > 1) {
+      newStreak = 1;
+    }
+
+    await updateUserStats(userId, {
+      dayStreak: newStreak,
+    });
+  }
 };

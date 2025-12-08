@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Note, getNotes, addNote, updateNote, deleteNote } from '../utils/storage';
+import { Note, getNotes, addNote, updateNote, deleteNote, pinNote, getProjects, Project } from '../utils/storage';
 import Card from './UI/Card';
 import Button from './UI/Button';
 import { useRefresh } from '../contexts/RefreshContext';
-import { Plus, Pencil, Copy, Trash2, ChevronDown, X } from 'lucide-react';
+import { Plus, Pencil, Copy, Trash2, X, Pin, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import 'react-quill/dist/quill.snow.css';
-import { searchItems } from '../utils/search';
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
 
@@ -108,22 +107,37 @@ const NoteEditCard: React.FC<NoteEditCardProps> = ({ onClose, onNoteUpdated, not
 
 const NotesTimeline: React.FC = () => {
   const [notes, setNotesState] = useState<Note[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
+  const [filterType, setFilterType] = useState<'all' | 'note' | 'memory'>('all');
   const [newNoteContent, setNewNoteContent] = useState('');
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [showPinnedSection, setShowPinnedSection] = useState(true);
+  const [showProjectDropdown, setShowProjectDropdown] = useState(false);
   const { refreshKey } = useRefresh();
 
   useEffect(() => {
-    (async () => {
-      const notes = await getNotes();
-      setNotesState(notes as Note[]);
-    })();
+    loadData();
   }, [refreshKey]);
+
+  const loadData = async () => {
+    const [notesData, projectsData] = await Promise.all([
+      getNotes(),
+      getProjects()
+    ]);
+    setNotesState(notesData as Note[]);
+    setProjects(projectsData as Project[]);
+  };
 
   const handleAddNote = async () => {
     if (!newNoteContent.trim()) return;
     const newNote: Omit<Note, 'id'> = {
       content: newNoteContent.trim(),
       createdAt: new Date().toISOString(),
+      pinned: false,
+      savedByAI: false,
+      type: 'note',
+      projectId: selectedProjectId !== 'all' ? selectedProjectId : undefined,
     };
     await addNote(newNote as Note);
     const notes = await getNotes();
@@ -143,6 +157,33 @@ const NotesTimeline: React.FC = () => {
       setNotesState(notes as Note[]);
     }
   };
+
+  const handlePinNote = async (id: string, currentPinned: boolean) => {
+    await pinNote(id, !currentPinned);
+    const notes = await getNotes();
+    setNotesState(notes as Note[]);
+  };
+
+  // Filtrar notas por projeto e tipo
+  const filteredNotes = notes.filter(note => {
+    // Filtro por projeto
+    if (selectedProjectId !== 'all' && note.projectId !== selectedProjectId) {
+      return false;
+    }
+
+    // Filtro por tipo
+    if (filterType !== 'all') {
+      const noteType = note.type || 'note';
+      if (noteType !== filterType) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  const pinnedNotes = filteredNotes.filter(note => note.pinned);
+  const unpinnedNotes = filteredNotes.filter(note => !note.pinned);
 
   const groupNotesByDate = (notesToGroup: Note[]) => {
     const groups: { [key: string]: Note[] } = {};
@@ -171,23 +212,178 @@ const NotesTimeline: React.FC = () => {
     return groups;
   };
 
-  const sortedNoteGroups = Object.entries(groupNotesByDate(notes)).sort(([dateA], [dateB]) => {
+  const sortedNoteGroups = Object.entries(groupNotesByDate(unpinnedNotes)).sort(([dateA], [dateB]) => {
     if (dateA === 'Hoje') return -1;
     if (dateB === 'Hoje') return 1;
     return new Date(dateB).getTime() - new Date(dateA).getTime();
   });
 
+  const selectedProject = projects.find(p => p.id === selectedProjectId);
+
+  const NoteCard = ({ note, showDot = false }: { note: Note; showDot?: boolean }) => (
+    <div className="group relative animate-slide-up">
+      {showDot && (
+        <div className="absolute -left-[18px] top-4 w-2 h-2 rounded-full bg-gray-600 group-hover:bg-purple-500 transition-colors"></div>
+      )}
+
+      <div
+        className="p-4 rounded-xl bg-[#18181B] border border-white/5 hover:border-white/10 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+        onClick={() => setEditingNote(note)}
+      >
+        {/* Tags no topo */}
+        <div className="flex items-center gap-2 mb-3">
+          {note.savedByAI && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 text-emerald-400 border border-emerald-500/20">
+              <Sparkles size={12} />
+              Saved by AI
+            </span>
+          )}
+          {note.type === 'memory' && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
+              Memória
+            </span>
+          )}
+        </div>
+
+        <div
+          className="text-gray-200 text-sm prose prose-invert max-w-none"
+          dangerouslySetInnerHTML={{ __html: note.content }}
+        />
+
+        <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+          <span className="text-xs text-gray-600">
+            {new Date(note.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+
+          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              onClick={(e) => { e.stopPropagation(); note.id && handlePinNote(note.id, note.pinned || false); }}
+              className={`p-1.5 rounded-lg transition-all ${
+                note.pinned
+                  ? 'text-yellow-400 bg-yellow-500/10'
+                  : 'text-gray-500 hover:text-yellow-400 hover:bg-yellow-500/10'
+              }`}
+            >
+              <Pin size={14} />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); handleCopyNote(note.content); }}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
+            >
+              <Copy size={14} />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setEditingNote(note); }}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
+            >
+              <Pencil size={14} />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); note.id && handleDeleteNote(note.id); }}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col h-full w-full max-w-3xl mx-auto p-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold gradient-text">Notas</h1>
-          <p className="text-gray-400 mt-1">{notes.length} notas</p>
+          <h1 className="text-3xl font-bold gradient-text">Notas & Memórias</h1>
+          <p className="text-gray-400 mt-1">{filteredNotes.length} {filterType === 'all' ? 'itens' : filterType === 'note' ? 'notas' : 'memórias'}</p>
         </div>
       </div>
 
-      {/* Add Note Input */}
+      {/* User Context Dropdown */}
+      <div className="mb-4 relative">
+        <button
+          onClick={() => setShowProjectDropdown(!showProjectDropdown)}
+          className="w-full p-3 rounded-xl bg-[#18181B] border border-white/10 text-left flex items-center justify-between hover:border-white/20 transition-all"
+        >
+          <span className="text-sm text-gray-300">
+            {selectedProjectId === 'all'
+              ? 'Todos os Contextos'
+              : selectedProject?.name || 'Selecione um contexto'}
+          </span>
+          <ChevronDown size={16} className="text-gray-500" />
+        </button>
+
+        {showProjectDropdown && (
+          <div className="absolute top-full mt-2 w-full rounded-xl bg-[#18181B] border border-white/10 shadow-2xl z-50 overflow-hidden animate-slide-up">
+            <button
+              onClick={() => {
+                setSelectedProjectId('all');
+                setShowProjectDropdown(false);
+              }}
+              className={`w-full px-4 py-3 text-left text-sm transition-all ${
+                selectedProjectId === 'all'
+                  ? 'bg-purple-500/10 text-purple-400'
+                  : 'text-gray-300 hover:bg-white/5'
+              }`}
+            >
+              Todos os Contextos
+            </button>
+            {projects.map(project => (
+              <button
+                key={project.id}
+                onClick={() => {
+                  setSelectedProjectId(project.id || 'all');
+                  setShowProjectDropdown(false);
+                }}
+                className={`w-full px-4 py-3 text-left text-sm transition-all ${
+                  selectedProjectId === project.id
+                    ? 'bg-purple-500/10 text-purple-400'
+                    : 'text-gray-300 hover:bg-white/5'
+                }`}
+              >
+                {project.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex gap-2 mb-6">
+        <button
+          onClick={() => setFilterType('all')}
+          className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+            filterType === 'all'
+              ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
+              : 'bg-[#18181B] text-gray-400 hover:text-white hover:bg-white/5 border border-white/10'
+          }`}
+        >
+          Todos
+        </button>
+        <button
+          onClick={() => setFilterType('note')}
+          className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+            filterType === 'note'
+              ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
+              : 'bg-[#18181B] text-gray-400 hover:text-white hover:bg-white/5 border border-white/10'
+          }`}
+        >
+          Notas
+        </button>
+        <button
+          onClick={() => setFilterType('memory')}
+          className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+            filterType === 'memory'
+              ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
+              : 'bg-[#18181B] text-gray-400 hover:text-white hover:bg-white/5 border border-white/10'
+          }`}
+        >
+          Memórias
+        </button>
+      </div>
+
+      {/* Add Note Button & Input */}
       <div className="mb-8">
         <div className="relative">
           <input
@@ -200,25 +396,51 @@ const NotesTimeline: React.FC = () => {
           />
           <button
             onClick={handleAddNote}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:shadow-lg hover:shadow-purple-500/50 transition-all"
           >
             <Plus size={20} />
           </button>
         </div>
       </div>
 
+      {/* Pinned Section */}
+      {pinnedNotes.length > 0 && (
+        <div className="mb-8">
+          <button
+            onClick={() => setShowPinnedSection(!showPinnedSection)}
+            className="flex items-center gap-2 mb-4 text-sm font-semibold text-gray-400 uppercase tracking-wider hover:text-white transition-colors"
+          >
+            <Pin size={16} className="text-yellow-400" />
+            <span>Fixadas ({pinnedNotes.length})</span>
+            {showPinnedSection ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+
+          {showPinnedSection && (
+            <div className="space-y-3 mb-6">
+              {pinnedNotes.map((note) => (
+                <NoteCard key={note.id} note={note} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Timeline */}
       <div className="relative pl-8">
         {/* Timeline line */}
         <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 via-blue-500 to-transparent"></div>
 
-        {notes.length === 0 ? (
+        {unpinnedNotes.length === 0 && pinnedNotes.length === 0 ? (
           <div className="text-center py-16">
             <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
               <Pencil className="w-10 h-10 text-gray-600" />
             </div>
             <p className="text-xl font-semibold text-gray-400 mb-2">Nenhuma nota ainda</p>
             <p className="text-gray-500">Adicione sua primeira nota acima</p>
+          </div>
+        ) : unpinnedNotes.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">Todas as notas estão fixadas</p>
           </div>
         ) : (
           sortedNoteGroups.map(([date, dateNotes], groupIndex) => (
@@ -235,48 +457,9 @@ const NotesTimeline: React.FC = () => {
                 {dateNotes.map((note, noteIndex) => (
                   <div
                     key={note.id}
-                    className="group relative animate-slide-up"
                     style={{ animationDelay: `${(groupIndex * 0.1) + (noteIndex * 0.05)}s` }}
                   >
-                    {/* Small dot for each note */}
-                    <div className="absolute -left-[18px] top-4 w-2 h-2 rounded-full bg-gray-600 group-hover:bg-purple-500 transition-colors"></div>
-
-                    <div
-                      className="p-4 rounded-xl bg-[#18181B] border border-white/5 hover:border-white/10 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
-                      onClick={() => setEditingNote(note)}
-                    >
-                      <div
-                        className="text-gray-200 text-sm prose prose-invert max-w-none"
-                        dangerouslySetInnerHTML={{ __html: note.content }}
-                      />
-
-                      <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
-                        <span className="text-xs text-gray-600">
-                          {new Date(note.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleCopyNote(note.content); }}
-                            className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
-                          >
-                            <Copy size={14} />
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setEditingNote(note); }}
-                            className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); note.id && handleDeleteNote(note.id); }}
-                            className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                    <NoteCard note={note} showDot={true} />
                   </div>
                 ))}
               </div>

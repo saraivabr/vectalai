@@ -17,6 +17,7 @@ import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { MODELS } from '../utils/models';
+import ModelSelector from './ModelSelector';
 
 interface ChatScreenProps {}
 
@@ -25,7 +26,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [currentMode, setCurrentMode] = useState<'chat' | 'agent' | 'deep-research'>('chat');
-  const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const [showModelSelector, setShowModelSelector] = useState(false);
   const [selectedModel, setSelectedModel] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('selectedModel');
@@ -412,43 +413,17 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
               disabled={isLoading}
             />
 
-            {/* Model Selector */}
-            <div className="relative">
-              <button
-                className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors"
-                onClick={() => setShowModelDropdown((v) => !v)}
-              >
-                <span className="text-sm text-white/80">{selectedModel}</span>
-                <svg className={`w-4 h-4 text-white/60 transition-transform ${showModelDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
-                </svg>
-              </button>
-              {showModelDropdown && (
-                <div className="absolute bottom-12 right-0 w-56 rounded-xl bg-[#1A1A1B] border border-white/10 shadow-2xl z-50 overflow-hidden">
-                  {MODELS.map((model) => (
-                    <div
-                      key={model.name}
-                      className={`flex items-center px-4 py-3 text-sm cursor-pointer transition-all ${
-                        model.locked ? 'text-gray-600 cursor-not-allowed' : 'hover:bg-white/5 text-white/80 hover:text-white'
-                      } ${selectedModel === model.name ? 'bg-white/10' : ''}`}
-                      onClick={() => {
-                        if (!model.locked) {
-                          setSelectedModel(model.name);
-                          setShowModelDropdown(false);
-                        }
-                      }}
-                    >
-                      <span className="flex-1">{model.displayName}</span>
-                      {model.locked && (
-                        <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 17a2 2 0 002-2v-2a2 2 0 00-2-2 2 2 0 00-2 2v2a2 2 0 002 2zm6-2V9a6 6 0 10-12 0v6a2 2 0 002 2h8a2 2 0 002-2z"/>
-                        </svg>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Model Selector Button */}
+            <button
+              onClick={() => setShowModelSelector(true)}
+              className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors group"
+              title="Selecionar modelo de IA"
+            >
+              <svg className="w-4 h-4 text-white/60 group-hover:text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span className="text-sm text-white/80 group-hover:text-white">{selectedModel}</span>
+            </button>
 
             {/* Microphone Button */}
             <button
@@ -482,6 +457,14 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
           </div>
         </div>
       </div>
+
+      {/* Model Selector Modal */}
+      <ModelSelector
+        isOpen={showModelSelector}
+        onClose={() => setShowModelSelector(false)}
+        selectedModel={selectedModel}
+        onSelectModel={setSelectedModel}
+      />
     </div>
   );
 };
