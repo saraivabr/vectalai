@@ -202,73 +202,67 @@ const WorkflowsView: React.FC = () => {
   const maxWorkflows = 3; // Free plan limit
 
   return (
-    <div className="flex flex-col h-full w-full mx-auto p-6 bg-[#09090B]">
+    <div className="flex flex-col h-full w-full mx-auto p-8 bg-[#09090B]">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-semibold text-white mb-2">
-            <span className="text-gray-500">ESCREVE.AI /</span> workflows
-          </h1>
+          <h1 className="text-2xl font-medium text-white/90 mb-2">Workflows</h1>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
-              <Zap className="w-4 h-4 text-purple-400" />
-              <span className="text-sm text-gray-300">
-                Active Workflows (Free Plan) <span className="font-semibold text-white">{enabledWorkflows.length}/{maxWorkflows}</span>
-              </span>
-            </div>
+            <span className="text-sm text-white/40 font-light">
+              {enabledWorkflows.length}/{maxWorkflows} ativos
+            </span>
           </div>
         </div>
 
         <button
           onClick={() => setShowCreationModal(true)}
           disabled={enabledWorkflows.length >= maxWorkflows}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-lg bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-all border border-white/10 disabled:opacity-30 disabled:cursor-not-allowed"
         >
-          <Plus size={16} />
-          <span className="text-sm font-medium">Create Workflow</span>
+          <Plus size={18} />
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-4 mb-6 border-b border-white/10">
+      <div className="flex items-center gap-6 mb-6 border-b border-white/5">
         <button
           onClick={() => setActiveTab('all')}
-          className={`pb-3 px-1 text-sm font-medium transition-all border-b-2 ${
+          className={`pb-3 text-sm font-light transition-all border-b-2 ${
             activeTab === 'all'
-              ? 'text-white border-purple-500'
-              : 'text-gray-400 border-transparent hover:text-gray-300'
+              ? 'text-white/80 border-white/20'
+              : 'text-white/30 border-transparent hover:text-white/50'
           }`}
         >
-          All Workflows
+          Workflows
         </button>
         <button
           onClick={() => setActiveTab('executions')}
-          className={`pb-3 px-1 text-sm font-medium transition-all border-b-2 ${
+          className={`pb-3 text-sm font-light transition-all border-b-2 ${
             activeTab === 'executions'
-              ? 'text-white border-purple-500'
-              : 'text-gray-400 border-transparent hover:text-gray-300'
+              ? 'text-white/80 border-white/20'
+              : 'text-white/30 border-transparent hover:text-white/50'
           }`}
         >
-          Executions
+          Execuções
         </button>
       </div>
 
       {/* Content */}
       {activeTab === 'all' && (
-        <div className="flex-1 overflow-y-auto pr-2 space-y-3">
+        <div className="flex-1 overflow-y-auto pr-2 space-y-2">
           {workflows.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
-                <Zap className="w-10 h-10 text-gray-600" />
+            <div className="text-center py-20">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 flex items-center justify-center">
+                <Zap className="w-8 h-8 text-white/20" />
               </div>
-              <p className="text-xl font-semibold text-gray-400 mb-2">Nenhum workflow criado</p>
-              <p className="text-gray-500 mb-4">Crie seu primeiro workflow para automatizar tarefas</p>
+              <p className="text-lg font-light text-white/40 mb-1">Nenhum workflow</p>
+              <p className="text-sm text-white/25 mb-6">Crie workflows para automatizar tarefas</p>
               <button
                 onClick={() => setShowCreationModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-all border border-white/10"
               >
                 <Plus size={16} />
-                <span className="text-sm font-medium">Create Workflow</span>
+                <span className="text-sm font-light">Criar Workflow</span>
               </button>
             </div>
           ) : (
@@ -311,59 +305,58 @@ const WorkflowsView: React.FC = () => {
               {workflows.map((workflow, index) => (
                 <div
                   key={workflow.id}
-                  className="group p-4 rounded-xl bg-white/5 border border-white/10 hover:border-white/20 transition-all animate-slide-up"
-                  style={{ animationDelay: `${index * 0.05}s` }}
+                  className="group p-4 rounded-lg bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] hover:border-white/10 transition-all"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3 flex-1">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
                         workflow.enabled
-                          ? 'bg-gradient-to-br from-purple-500 to-blue-500'
-                          : 'bg-white/5 border border-white/10'
+                          ? 'bg-purple-500/10'
+                          : 'bg-white/5'
                       }`}>
-                        <Zap className={`w-5 h-5 ${workflow.enabled ? 'text-white' : 'text-gray-600'}`} />
+                        <Zap className={`w-4 h-4 ${workflow.enabled ? 'text-purple-400/70' : 'text-white/20'}`} />
                       </div>
                       <div className="flex-1">
-                        <h3 className={`font-medium ${workflow.enabled ? 'text-white' : 'text-gray-400'}`}>
+                        <h3 className={`font-light ${workflow.enabled ? 'text-white/80' : 'text-white/30'}`}>
                           {workflow.name}
                         </h3>
                         {workflow.lastExecution && (
-                          <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+                          <div className="flex items-center gap-1 text-xs text-white/25 mt-0.5 font-light">
                             <Clock className="w-3 h-3" />
-                            <span>Última execução: {new Date(workflow.lastExecution).toLocaleString('pt-BR')}</span>
+                            <span>{new Date(workflow.lastExecution).toLocaleString('pt-BR')}</span>
                           </div>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <button
                         onClick={() => toggleWorkflow(workflow.id!)}
-                        className={`p-2 rounded-lg transition-all ${
+                        className={`p-1.5 rounded transition-all ${
                           workflow.enabled
-                            ? 'text-green-400 bg-green-400/10 border border-green-400/20 hover:bg-green-400/20'
-                            : 'text-gray-400 bg-white/5 border border-white/10 hover:bg-white/10'
+                            ? 'text-green-400/70 bg-green-400/5 hover:bg-green-400/10'
+                            : 'text-white/30 bg-white/5 hover:bg-white/10'
                         }`}
                       >
                         {workflow.enabled ? <ToggleRight className="w-5 h-5" /> : <ToggleLeft className="w-5 h-5" />}
                       </button>
                       <button
                         onClick={() => handleDeleteWorkflow(workflow.id!)}
-                        className="opacity-0 group-hover:opacity-100 p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-400/10 transition-all"
+                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-white/30 hover:text-red-400/70 hover:bg-red-400/5 transition-all"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 pl-13">
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-2 pl-12">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/5 border border-white/5">
                       {getTriggerIcon(workflow.trigger)}
-                      <span className="text-xs text-gray-300">{getTriggerLabel(workflow.trigger)}</span>
+                      <span className="text-xs text-white/40 font-light">{getTriggerLabel(workflow.trigger)}</span>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-gray-600" />
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
+                    <ArrowRight className="w-3 h-3 text-white/20" />
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/5 border border-white/5">
                       {getActionIcon(workflow.action)}
-                      <span className="text-xs text-gray-300">{getActionLabel(workflow.action)}</span>
+                      <span className="text-xs text-white/40 font-light">{getActionLabel(workflow.action)}</span>
                     </div>
                   </div>
                 </div>
@@ -375,12 +368,12 @@ const WorkflowsView: React.FC = () => {
 
       {activeTab === 'executions' && (
         <div className="flex-1 overflow-y-auto pr-2">
-          <div className="text-center py-16">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
-              <Clock className="w-10 h-10 text-gray-600" />
+          <div className="text-center py-20">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 flex items-center justify-center">
+              <Clock className="w-8 h-8 text-white/20" />
             </div>
-            <p className="text-xl font-semibold text-gray-400 mb-2">Nenhuma execução registrada</p>
-            <p className="text-gray-500">As execuções dos workflows aparecerão aqui</p>
+            <p className="text-lg font-light text-white/40 mb-1">Nenhuma execução</p>
+            <p className="text-sm text-white/25">As execuções aparecerão aqui</p>
           </div>
         </div>
       )}

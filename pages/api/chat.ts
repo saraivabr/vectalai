@@ -96,9 +96,37 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (jsonMatch) {
       try {
         const parsed = JSON.parse(jsonMatch[1]);
-        actions = parsed.actions || [];
+
+        // Transform actions from system prompt format to ActionExecutor format
+        // System prompt format: { type: "create_task", data: { title, importance, ... } }
+        // ActionExecutor format: { type: "create_task", title, importance, ... }
+        if (parsed.actions && Array.isArray(parsed.actions)) {
+          actions = parsed.actions.map((action: any) => {
+            if (action.data && typeof action.data === 'object') {
+              // Flatten data into action object
+              const { data, ...rest } = action;
+              const flattenedAction = { ...rest, ...data };
+
+              // Transform importance from number to string format expected by ActionExecutor
+              if (flattenedAction.type === 'create_task' && typeof flattenedAction.importance === 'number') {
+                const importanceMap: Record<number, string> = {
+                  1: 'Low',
+                  2: 'Med',
+                  3: 'High',
+                  4: 'Max'
+                };
+                flattenedAction.importance = importanceMap[flattenedAction.importance] || 'Med';
+              }
+
+              return flattenedAction;
+            }
+            return action;
+          });
+        }
+
         suggestions = parsed.suggestions || [];
       } catch (e) {
+        console.error('Failed to parse JSON from AI response:', e);
         // JSON parse failed, ignore
       }
     }

@@ -3,22 +3,12 @@ import { useRouter } from 'next/router';
 import { useSession } from '../contexts/SessionContext';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '../utils/firebase';
-import { getTasks, getProjects, getHabits, getUserContext, addTask, addIdea, addNote, Task, Habit } from '../utils/storage';
+import { getTasks, getHabits, getUserContext, addTask, addIdea, addNote, Task, Habit } from '../utils/storage';
 import { useRefresh } from '../contexts/RefreshContext';
 import ReactMarkdown from 'react-markdown';
 import { triggerChatMessageWorkflow, triggerTaskCreatedWorkflow } from '../utils/workflowEngine';
-// Modelo fixo - gpt5-nano
-const DEFAULT_MODEL = 'openai/gpt-5-nano';
 
-// Enhanced quick suggestions with categories
-const QUICK_SUGGESTIONS = [
-  { text: 'Criar tarefa', icon: '✅', prompt: 'Criar uma nova tarefa: ', category: 'create' },
-  { text: 'Minhas tarefas', icon: '📋', prompt: 'Mostre minhas tarefas pendentes', category: 'view' },
-  { text: 'Nova ideia', icon: '💡', prompt: 'Quero anotar uma ideia: ', category: 'create' },
-  { text: 'Lembrete', icon: '⏰', prompt: 'Me lembre de ', category: 'create' },
-  { text: 'Análise', icon: '📊', prompt: 'Como está minha produtividade esta semana?', category: 'analytics' },
-  { text: 'Priorizar', icon: '🎯', prompt: 'Me ajude a priorizar minhas tarefas', category: 'productivity' },
-];
+const DEFAULT_MODEL = 'openai/gpt-5-nano';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -33,15 +23,6 @@ interface APIResponse {
   actions?: any[];
   suggestions?: string[];
   error?: string;
-}
-
-interface ProactiveNotification {
-  id: string;
-  type: 'overdue' | 'deadline' | 'suggestion' | 'achievement';
-  title: string;
-  message: string;
-  priority: 'low' | 'medium' | 'high';
-  actionable?: boolean;
 }
 
 const AgentScreen: React.FC = () => {
@@ -62,10 +43,6 @@ const AgentScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const selectedModel = DEFAULT_MODEL;
   const [executedActions, setExecutedActions] = useState<string[]>([]);
-
-  // Proactive features
-  const [notifications, setNotifications] = useState<ProactiveNotification[]>([]);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -119,9 +96,6 @@ const AgentScreen: React.FC = () => {
           setTasks((allTasks as Task[]).filter((t: Task) => !t.completed));
           setHabits(allHabits as Habit[]);
           setUserContext(context);
-
-          // Generate proactive notifications
-          generateNotifications(allTasks as Task[]);
         } catch (error) {
           console.error('Error fetching data:', error);
         }
@@ -129,65 +103,6 @@ const AgentScreen: React.FC = () => {
     };
     fetchData();
   }, [user?.uid, sessionId]);
-
-  // Generate proactive notifications based on tasks
-  const generateNotifications = (allTasks: Task[]) => {
-    const now = new Date();
-    const newNotifications: ProactiveNotification[] = [];
-
-    // Check for overdue tasks
-    const overdueTasks = allTasks.filter(t =>
-      !t.completed && t.dueDate && new Date(t.dueDate) < now
-    );
-
-    if (overdueTasks.length > 0) {
-      newNotifications.push({
-        id: 'overdue',
-        type: 'overdue',
-        title: 'Tarefas Atrasadas',
-        message: `Você tem ${overdueTasks.length} tarefa(s) atrasada(s)`,
-        priority: 'high',
-        actionable: true,
-      });
-    }
-
-    // Check for tasks due today
-    const todayTasks = allTasks.filter(t => {
-      if (!t.dueDate || t.completed) return false;
-      const dueDate = new Date(t.dueDate);
-      return dueDate.toDateString() === now.toDateString();
-    });
-
-    if (todayTasks.length > 0) {
-      newNotifications.push({
-        id: 'today',
-        type: 'deadline',
-        title: 'Tarefas para Hoje',
-        message: `${todayTasks.length} tarefa(s) vencem hoje`,
-        priority: 'medium',
-        actionable: true,
-      });
-    }
-
-    // Achievement notification
-    const completedToday = allTasks.filter(t => {
-      if (!t.completed) return false;
-      const createdDate = new Date(t.createdAt);
-      return createdDate.toDateString() === now.toDateString();
-    });
-
-    if (completedToday.length >= 5) {
-      newNotifications.push({
-        id: 'achievement',
-        type: 'achievement',
-        title: 'Parabéns! 🎉',
-        message: `Você completou ${completedToday.length} tarefas hoje!`,
-        priority: 'low',
-      });
-    }
-
-    setNotifications(newNotifications);
-  };
 
   // Execute actions from AI response
   const executeActions = async (actions: any[]) => {
@@ -213,7 +128,7 @@ const AgentScreen: React.FC = () => {
               isFocusOfDay: action.data.isFocusOfDay || false,
             };
             const taskRef = await addTask(newTask, user?.uid);
-            executed.push(`✅ Tarefa "${action.data.title}" criada`);
+            executed.push(`Tarefa "${action.data.title}" criada`);
 
             // Trigger workflow para task_created
             if (user?.uid) {
@@ -228,7 +143,7 @@ const AgentScreen: React.FC = () => {
               content: action.data.content,
               createdAt: new Date().toISOString(),
             });
-            executed.push(`💡 Ideia salva`);
+            executed.push(`Ideia salva`);
             break;
 
           case 'create_note':
@@ -237,17 +152,15 @@ const AgentScreen: React.FC = () => {
               createdAt: new Date().toISOString(),
               savedByAI: true,
             });
-            executed.push(`📝 Nota salva`);
+            executed.push(`Nota salva`);
             break;
 
           case 'suggestion':
-            // Display suggestion in UI
-            executed.push(`💡 ${action.data.title}`);
+            executed.push(`${action.data.title}`);
             break;
 
           case 'insight':
-            // Display insight
-            executed.push(`📊 ${action.data.title}: ${action.data.metric}`);
+            executed.push(`${action.data.title}: ${action.data.metric}`);
             break;
         }
       } catch (error) {
@@ -261,8 +174,8 @@ const AgentScreen: React.FC = () => {
       // Refresh tasks
       const allTasks = await getTasks();
       setTasks((allTasks as Task[]).filter((t: Task) => !t.completed));
-      // Clear after 4 seconds
-      setTimeout(() => setExecutedActions([]), 4000);
+      // Clear after 3 seconds
+      setTimeout(() => setExecutedActions([]), 3000);
     }
   };
 
@@ -339,283 +252,135 @@ const AgentScreen: React.FC = () => {
     }
   };
 
-  const handleSuggestionClick = (suggestion: string) => {
-    if (suggestion.endsWith(': ')) {
-      setInputMessage(suggestion);
-      inputRef.current?.focus();
-    } else {
-      handleSendMessage(suggestion);
-    }
-  };
-
   const handleNewChat = () => {
     setMessages([]);
     setInputMessage('');
-    // Clear localStorage for this chat
-    if (chatId && typeof chatId === 'string') {
-      localStorage.removeItem(`assistant_messages_${chatId}`);
-    }
     inputRef.current?.focus();
   };
 
-  const handleNotificationClick = (notification: ProactiveNotification) => {
-    if (notification.actionable) {
-      switch (notification.type) {
-        case 'overdue':
-          handleSendMessage('Mostre minhas tarefas atrasadas e me ajude a priorizá-las');
-          break;
-        case 'deadline':
-          handleSendMessage('Quais tarefas vencem hoje?');
-          break;
-      }
-    }
-    setShowNotifications(false);
-  };
-
-  const dismissNotification = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-  };
-
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'high': return 'text-red-400 bg-red-500/20 border-red-500/30';
-      case 'medium': return 'text-yellow-400 bg-yellow-500/20 border-yellow-500/30';
-      default: return 'text-green-400 bg-green-500/20 border-green-500/30';
-    }
-  };
-
   return (
-    <div className="flex flex-col h-full bg-black">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div>
-            <span className="text-white font-medium">Tarefas</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Notifications */}
-          {notifications.length > 0 && (
-            <div className="relative">
-              <button
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-all relative"
-                title="Notificações"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
-                </svg>
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                  {notifications.length}
-                </span>
-              </button>
-
-              {showNotifications && (
-                <div className="absolute right-0 top-full mt-2 w-72 bg-[#1A1A1D] border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden">
-                  <div className="p-3 border-b border-white/10">
-                    <span className="text-white font-medium text-sm">Notificações</span>
-                  </div>
-                  <div className="max-h-64 overflow-y-auto">
-                    {notifications.map((notification) => (
-                      <div
-                        key={notification.id}
-                        className={`p-3 border-b border-white/5 hover:bg-white/5 cursor-pointer transition-all ${getPriorityColor(notification.priority)}`}
-                        onClick={() => handleNotificationClick(notification)}
-                      >
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <p className="font-medium text-sm">{notification.title}</p>
-                            <p className="text-xs opacity-80 mt-0.5">{notification.message}</p>
-                          </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              dismissNotification(notification.id);
-                            }}
-                            className="text-gray-500 hover:text-white p-1"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            onClick={handleNewChat}
-            className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-all"
-            title="Nova conversa"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14"></path>
-              <path d="M12 5v14"></path>
-            </svg>
-          </button>
-        </div>
+    <div className="flex flex-col h-full bg-[#09090B]">
+      {/* Minimal Header */}
+      <div className="flex items-center justify-between px-6 py-4">
+        <h1 className="text-sm font-medium text-white/60">Assistente</h1>
+        <button
+          onClick={handleNewChat}
+          className="text-white/40 hover:text-white/80 transition-colors"
+          title="Nova conversa"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14"></path>
+            <path d="M12 5v14"></path>
+          </svg>
+        </button>
       </div>
 
-      {/* Executed Actions Toast */}
+      {/* Success Toast */}
       {executedActions.length > 0 && (
-        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in">
-          <div className="bg-green-500/20 border border-green-500/30 rounded-lg px-4 py-2 backdrop-blur-sm">
+        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 z-50">
+          <div className="bg-white/5 rounded-lg px-4 py-3 backdrop-blur-sm border border-white/10">
             {executedActions.map((action, i) => (
-              <div key={i} className="text-green-400 text-sm">{action}</div>
+              <div key={i} className="text-white/90 text-sm">{action}</div>
             ))}
           </div>
         </div>
       )}
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto px-6 pb-6">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            {/* Welcome Animation */}
-            <div className="relative mb-6">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                <span className="text-2xl">💬</span>
-              </div>
-            </div>
-
-            <h2 className="text-2xl font-bold text-white mb-2">
-              {userContext?.name ? `Olá, ${userContext.name}! 👋` : 'Olá! 👋'}
+          <div className="flex flex-col items-center justify-center h-full max-w-2xl mx-auto">
+            <h2 className="text-3xl font-semibold text-white mb-3">
+              {userContext?.name ? `Olá, ${userContext.name}` : 'Olá'}
             </h2>
-            <p className="text-gray-400 max-w-md mb-2">
+            <p className="text-white/40 text-lg">
               Como posso ajudar?
             </p>
-
-            {/* Quick stats */}
-            {tasks.length > 0 && (
-              <div className="flex gap-4 mb-6 text-sm">
-                <div className="px-3 py-1.5 bg-purple-500/20 text-purple-400 rounded-lg">
-                  {tasks.length} tarefas pendentes
-                </div>
-                {tasks.filter(t => t.importance === 'High' || t.importance === 'Max').length > 0 && (
-                  <div className="px-3 py-1.5 bg-red-500/20 text-red-400 rounded-lg">
-                    {tasks.filter(t => t.importance === 'High' || t.importance === 'Max').length} urgentes
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Quick Actions Grid */}
-            <div className="grid grid-cols-2 gap-2 w-full max-w-md">
-              {QUICK_SUGGESTIONS.map((suggestion, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleSuggestionClick(suggestion.prompt)}
-                  className="flex items-center gap-2 p-3 bg-[#1A1A1D] hover:bg-[#232326] border border-white/10 rounded-lg transition-all group"
-                >
-                  <span className="text-xl group-hover:scale-110 transition-transform">{suggestion.icon}</span>
-                  <span className="text-white text-sm font-medium">{suggestion.text}</span>
-                </button>
-              ))}
-            </div>
           </div>
         ) : (
-          <>
+          <div className="max-w-3xl mx-auto space-y-6 pt-6">
             {messages.map((message, index) => (
               <div
                 key={index}
                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <div className={`max-w-[85%] ${message.role === 'user' ? '' : 'flex gap-3'}`}>
-                  {message.role === 'assistant' && (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex-shrink-0 flex items-center justify-center">
-                      <span className="text-white text-sm">🤖</span>
-                    </div>
-                  )}
-                  <div>
-                    <div
-                      className={`rounded-2xl px-4 py-3 ${
-                        message.role === 'user'
-                          ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white'
-                          : 'bg-[#1A1A1D] text-white border border-white/10'
-                      }`}
-                    >
-                      {message.role === 'assistant' ? (
-                        <div className="prose prose-invert prose-sm max-w-none">
-                          <ReactMarkdown>{message.content}</ReactMarkdown>
-                        </div>
-                      ) : (
-                        <p className="whitespace-pre-wrap">{message.content}</p>
-                      )}
-                    </div>
-
-                    {/* Inline Suggestions */}
-                    {message.suggestions && message.suggestions.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {message.suggestions.map((suggestion, i) => (
-                          <button
-                            key={i}
-                            onClick={() => handleSuggestionClick(suggestion)}
-                            className="px-3 py-1.5 text-xs bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-full border border-purple-500/30 transition-all"
-                          >
-                            {suggestion}
-                          </button>
-                        ))}
+                <div className={`max-w-[80%] ${message.role === 'assistant' ? 'space-y-2' : ''}`}>
+                  <div
+                    className={`rounded-2xl px-5 py-3 ${
+                      message.role === 'user'
+                        ? 'bg-white text-black'
+                        : 'bg-white/5 text-white'
+                    }`}
+                  >
+                    {message.role === 'assistant' ? (
+                      <div className="prose prose-invert prose-sm max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                        <ReactMarkdown>{message.content}</ReactMarkdown>
                       </div>
+                    ) : (
+                      <p className="whitespace-pre-wrap">{message.content}</p>
                     )}
                   </div>
+
+                  {/* Inline Suggestions */}
+                  {message.suggestions && message.suggestions.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pl-1">
+                      {message.suggestions.map((suggestion, i) => (
+                        <button
+                          key={i}
+                          onClick={() => handleSendMessage(suggestion)}
+                          className="px-3 py-1.5 text-sm text-white/60 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
 
             {isLoading && (
               <div className="flex justify-start">
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex-shrink-0 flex items-center justify-center">
-                    <span className="text-white text-sm">🤖</span>
-                  </div>
-                  <div className="bg-[#1A1A1D] rounded-2xl px-4 py-3 border border-white/10">
-                    <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                      <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                      <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                    </div>
+                <div className="bg-white/5 rounded-2xl px-5 py-4">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2 h-2 bg-white/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                    <div className="w-2 h-2 bg-white/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                    <div className="w-2 h-2 bg-white/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
                   </div>
                 </div>
               </div>
             )}
-          </>
-        )}
 
-        <div ref={messagesEndRef} />
+            <div ref={messagesEndRef} />
+          </div>
+        )}
       </div>
 
       {/* Input Area */}
-      <div className="p-4 border-t border-white/10">
-        <div className="bg-[#1A1A1D] rounded-2xl border border-white/10 overflow-hidden">
-          {/* Input row */}
-          <div className="flex items-center px-4 py-3">
+      <div className="px-6 pb-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="flex items-center gap-3 bg-white/5 rounded-2xl px-5 py-4 focus-within:bg-white/[0.07] transition-colors">
             <input
               ref={inputRef}
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Digite sua mensagem... (ex: criar tarefa reunião amanhã às 14h)"
-              className="flex-1 bg-transparent text-white placeholder-gray-500 focus:outline-none"
+              placeholder="Enviar mensagem"
+              className="flex-1 bg-transparent text-white placeholder-white/40 focus:outline-none text-[15px]"
               disabled={isLoading}
             />
 
-            {/* Send button */}
             <button
               onClick={() => handleSendMessage()}
               disabled={isLoading || !inputMessage.trim()}
-              className={`p-2.5 rounded-full transition-all ${
+              className={`p-2 rounded-lg transition-all ${
                 inputMessage.trim() && !isLoading
-                  ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:opacity-90'
-                  : 'bg-gray-700 text-gray-500'
+                  ? 'text-white hover:bg-white/10'
+                  : 'text-white/20'
               }`}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m5 12 7-7 7 7"></path>
                 <path d="M12 19V5"></path>
               </svg>

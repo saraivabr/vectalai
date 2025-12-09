@@ -179,12 +179,12 @@ const NotesMemories: React.FC = () => {
   });
 
   return (
-    <div className="flex flex-col h-full w-full max-w-3xl mx-auto p-6 animate-fade-in">
+    <div className="flex flex-col h-full w-full max-w-3xl mx-auto p-8 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold gradient-text">Notes & Memories</h1>
-          <p className="text-gray-400 mt-1">{memories.length} items</p>
+          <h1 className="text-2xl font-medium text-white/90 mb-1">Notas & Memórias</h1>
+          <p className="text-sm text-white/40">{memories.length} itens</p>
         </div>
       </div>
 
@@ -192,30 +192,30 @@ const NotesMemories: React.FC = () => {
       <div className="flex items-center gap-2 mb-6">
         <button
           onClick={() => setFilter('all')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === 'all'
-              ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
-              : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+          className={`px-3 py-1.5 rounded-lg text-sm font-light transition-all ${filter === 'all'
+              ? 'bg-white/10 text-white/80 border border-white/10'
+              : 'bg-white/[0.02] text-white/40 hover:bg-white/5 hover:text-white/60 border border-white/5'
             }`}
         >
-          All
+          Todos
         </button>
         <button
           onClick={() => setFilter('notes')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === 'notes'
-              ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
-              : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+          className={`px-3 py-1.5 rounded-lg text-sm font-light transition-all ${filter === 'notes'
+              ? 'bg-white/10 text-white/80 border border-white/10'
+              : 'bg-white/[0.02] text-white/40 hover:bg-white/5 hover:text-white/60 border border-white/5'
             }`}
         >
-          Notes
+          Notas
         </button>
         <button
           onClick={() => setFilter('memories')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === 'memories'
-              ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
-              : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+          className={`px-3 py-1.5 rounded-lg text-sm font-light transition-all ${filter === 'memories'
+              ? 'bg-white/10 text-white/80 border border-white/10'
+              : 'bg-white/[0.02] text-white/40 hover:bg-white/5 hover:text-white/60 border border-white/5'
             }`}
         >
-          Memories
+          Memórias
         </button>
       </div>
 
@@ -224,21 +224,21 @@ const NotesMemories: React.FC = () => {
         <div className="flex gap-2 mb-2">
           <button
             onClick={() => setNewType('note')}
-            className={`px-3 py-1 rounded-lg text-xs transition-all ${newType === 'note'
-                ? 'bg-purple-500/20 text-purple-300'
-                : 'bg-white/5 text-gray-400 hover:bg-white/10'
+            className={`px-2.5 py-1 rounded-md text-xs font-light transition-all ${newType === 'note'
+                ? 'bg-purple-500/10 text-purple-300/80 border border-purple-500/20'
+                : 'bg-white/5 text-white/30 hover:bg-white/10 border border-white/5'
               }`}
           >
-            Note
+            Nota
           </button>
           <button
             onClick={() => setNewType('memory')}
-            className={`px-3 py-1 rounded-lg text-xs transition-all ${newType === 'memory'
-                ? 'bg-blue-500/20 text-blue-300'
-                : 'bg-white/5 text-gray-400 hover:bg-white/10'
+            className={`px-2.5 py-1 rounded-md text-xs font-light transition-all ${newType === 'memory'
+                ? 'bg-blue-500/10 text-blue-300/80 border border-blue-500/20'
+                : 'bg-white/5 text-white/30 hover:bg-white/10 border border-white/5'
               }`}
           >
-            Memory
+            Memória
           </button>
         </div>
         <div className="relative">
@@ -247,14 +247,14 @@ const NotesMemories: React.FC = () => {
             value={newContent}
             onChange={(e) => setNewContent(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAddMemory()}
-            placeholder={`Add a new ${newType}...`}
-            className="w-full p-4 pr-12 rounded-xl bg-[#18181B] border border-white/10 text-white placeholder-gray-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all"
+            placeholder={`Nova ${newType === 'note' ? 'nota' : 'memória'}...`}
+            className="w-full p-3 pr-12 rounded-lg bg-white/[0.02] border border-white/10 text-white/80 placeholder-white/25 focus:border-white/20 focus:bg-white/[0.04] transition-all font-light"
           />
           <button
             onClick={handleAddMemory}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded text-white/30 hover:text-white/70 hover:bg-white/5 transition-all"
           >
-            <Plus size={20} />
+            <Plus size={18} />
           </button>
         </div>
       </div>
@@ -264,34 +264,34 @@ const NotesMemories: React.FC = () => {
         <div className="mb-6">
           <button
             onClick={() => setShowPinned(!showPinned)}
-            className="flex items-center gap-2 mb-3 text-sm font-semibold text-gray-400 hover:text-white transition-all"
+            className="flex items-center gap-2 mb-3 text-xs font-light text-white/30 hover:text-white/50 transition-all uppercase tracking-wider"
           >
-            {showPinned ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            <span>Pinned ({pinnedMemories.length})</span>
+            {showPinned ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <span>Fixados ({pinnedMemories.length})</span>
           </button>
           {showPinned && (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {pinnedMemories.map((memory) => (
                 <div
                   key={memory.id}
-                  className="group p-4 rounded-xl bg-[#18181B] border border-yellow-500/30 hover:border-yellow-500/50 transition-all cursor-pointer"
+                  className="group p-3 rounded-lg bg-white/[0.02] border border-yellow-500/15 hover:bg-white/[0.04] hover:border-yellow-500/25 transition-all cursor-pointer"
                   onClick={() => setEditingMemory(memory)}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1">
-                      <p className="text-gray-200 text-sm">{memory.content}</p>
+                      <p className="text-white/70 text-sm font-light">{memory.content}</p>
                       <div className="flex items-center gap-2 mt-2">
                         {memory.savedByAI && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 text-xs">
-                            <Globe size={12} />
-                            Saved by AI
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400/70 text-xs font-light">
+                            <Globe size={10} />
+                            IA
                           </span>
                         )}
-                        <span className={`px-2 py-0.5 rounded-md text-xs ${memory.type === 'note'
-                            ? 'bg-purple-500/10 text-purple-400'
-                            : 'bg-blue-500/10 text-blue-400'
+                        <span className={`px-2 py-0.5 rounded-md text-xs font-light ${memory.type === 'note'
+                            ? 'bg-purple-500/10 text-purple-400/70'
+                            : 'bg-blue-500/10 text-blue-400/70'
                           }`}>
-                          {memory.type}
+                          {memory.type === 'note' ? 'nota' : 'memória'}
                         </span>
                       </div>
                     </div>
@@ -300,9 +300,9 @@ const NotesMemories: React.FC = () => {
                         e.stopPropagation();
                         memory.id && handlePinToggle(memory.id, memory.isPinned);
                       }}
-                      className="p-1.5 rounded-lg text-yellow-500 hover:bg-yellow-500/10 transition-all"
+                      className="p-1.5 rounded text-yellow-500/70 hover:bg-yellow-500/5 transition-all"
                     >
-                      <Star size={16} fill="currentColor" />
+                      <Star size={14} fill="currentColor" />
                     </button>
                   </div>
                 </div>
@@ -315,67 +315,58 @@ const NotesMemories: React.FC = () => {
       {/* Timeline by Date */}
       <div className="relative pl-8">
         {/* Timeline line */}
-        <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 via-blue-500 to-transparent"></div>
+        <div className="absolute left-3 top-0 bottom-0 w-px bg-gradient-to-b from-white/10 via-white/5 to-transparent"></div>
 
         {unpinnedMemories.length === 0 && pinnedMemories.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
-              <Star className="w-10 h-10 text-gray-600" />
+          <div className="text-center py-20">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 flex items-center justify-center">
+              <Star className="w-8 h-8 text-white/20" />
             </div>
-            <p className="text-xl font-semibold text-gray-400 mb-2">No items yet</p>
-            <p className="text-gray-500">Add your first note or memory above</p>
+            <p className="text-lg font-light text-white/40 mb-1">Nenhum item</p>
+            <p className="text-sm text-white/25">Adicione sua primeira nota ou memória</p>
           </div>
         ) : (
           sortedUnpinnedGroups.map(([date, dateMemories], groupIndex) => (
-            <div key={date} className="mb-8 animate-slide-up" style={{ animationDelay: `${groupIndex * 0.1}s` }}>
+            <div key={date} className="mb-8">
               {/* Date header with dot */}
               <div className="relative mb-4 flex items-center">
-                <div className="absolute -left-5 w-3 h-3 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 shadow-lg shadow-purple-500/50"></div>
-                <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">{date}</h2>
-                <span className="ml-2 px-2 py-0.5 rounded-full bg-white/5 text-xs text-gray-500">{dateMemories.length}</span>
-                {date === 'Today' && (
-                  <button
-                    onClick={handleAddMemory}
-                    className="ml-2 p-1 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all"
-                  >
-                    <Plus size={14} />
-                  </button>
-                )}
+                <div className="absolute -left-5 w-2.5 h-2.5 rounded-full bg-white/20"></div>
+                <h2 className="text-xs font-light text-white/30 uppercase tracking-wider">{date === 'Today' ? 'Hoje' : date}</h2>
+                <span className="ml-2 px-2 py-0.5 rounded-md bg-white/5 text-xs text-white/20 font-light">{dateMemories.length}</span>
               </div>
 
               {/* Items for this date */}
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {dateMemories.map((memory, memoryIndex) => (
                   <div
                     key={memory.id}
-                    className="group relative animate-slide-up"
-                    style={{ animationDelay: `${(groupIndex * 0.1) + (memoryIndex * 0.05)}s` }}
+                    className="group relative"
                   >
                     {/* Small dot for each item */}
-                    <div className="absolute -left-[18px] top-4 w-2 h-2 rounded-full bg-gray-600 group-hover:bg-purple-500 transition-colors"></div>
+                    <div className="absolute -left-[18px] top-3.5 w-1.5 h-1.5 rounded-full bg-white/10 group-hover:bg-white/30 transition-colors"></div>
 
                     <div
-                      className="p-4 rounded-xl bg-[#18181B] border border-white/5 hover:border-white/10 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+                      className="p-3 rounded-lg bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] hover:border-white/10 transition-all cursor-pointer"
                       onClick={() => setEditingMemory(memory)}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
-                          <p className="text-gray-200 text-sm">{memory.content}</p>
+                          <p className="text-white/70 text-sm font-light">{memory.content}</p>
                           <div className="flex items-center gap-2 mt-2">
                             {memory.savedByAI && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 text-xs">
-                                <Globe size={12} />
-                                Saved by AI
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400/70 text-xs font-light">
+                                <Globe size={10} />
+                                IA
                               </span>
                             )}
-                            <span className={`px-2 py-0.5 rounded-md text-xs ${memory.type === 'note'
-                                ? 'bg-purple-500/10 text-purple-400'
-                                : 'bg-blue-500/10 text-blue-400'
+                            <span className={`px-2 py-0.5 rounded-md text-xs font-light ${memory.type === 'note'
+                                ? 'bg-purple-500/10 text-purple-400/70'
+                                : 'bg-blue-500/10 text-blue-400/70'
                               }`}>
-                              {memory.type}
+                              {memory.type === 'note' ? 'nota' : 'memória'}
                             </span>
-                            <span className="text-xs text-gray-600">
-                              {new Date(memory.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                            <span className="text-xs text-white/20 font-light">
+                              {new Date(memory.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
                         </div>
@@ -385,9 +376,9 @@ const NotesMemories: React.FC = () => {
                               e.stopPropagation();
                               memory.id && handlePinToggle(memory.id, memory.isPinned);
                             }}
-                            className="p-1.5 rounded-lg text-gray-500 hover:text-yellow-400 hover:bg-yellow-500/10 transition-all"
+                            className="p-1.5 rounded text-white/30 hover:text-yellow-400/70 hover:bg-yellow-500/5 transition-all"
                           >
-                            <Star size={14} />
+                            <Star size={13} />
                           </button>
                         </div>
                       </div>

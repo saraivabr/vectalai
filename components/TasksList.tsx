@@ -45,35 +45,36 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-lg p-6 rounded-2xl bg-neutral-900/95 border border-neutral-800/60 shadow-2xl animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="w-full max-w-md p-6 rounded-xl bg-neutral-950 border border-white/10 shadow-2xl animate-scale-in">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold text-neutral-200">Nova Tarefa</h2>
-          <button onClick={onClose} className="p-2 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/60 transition-all">
-            <X size={20} />
+          <h2 className="text-lg font-light text-white">Nova Tarefa</h2>
+          <button onClick={onClose} className="p-1 text-neutral-600 hover:text-white transition-colors">
+            <X size={18} strokeWidth={1.5} />
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           <input
             type="text"
             placeholder="Título da tarefa"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full p-4 rounded-xl bg-neutral-950/80 border border-neutral-800/60 text-neutral-200 placeholder-neutral-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
+            autoFocus
+            className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-[15px] placeholder-neutral-600 focus:border-white/20 focus:bg-white/[0.07] transition-all outline-none"
           />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <input
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="p-4 rounded-xl bg-neutral-950/80 border border-neutral-800/60 text-neutral-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
+              className="px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:border-white/20 focus:bg-white/[0.07] transition-all outline-none"
             />
             <select
               value={importance || ''}
               onChange={(e) => setImportance(e.target.value as Task['importance'])}
-              className="p-4 rounded-xl bg-neutral-950/80 border border-neutral-800/60 text-neutral-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
+              className="px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:border-white/20 focus:bg-white/[0.07] transition-all outline-none"
             >
               <option value="">Prioridade</option>
               <option value="Min">Mínima</option>
@@ -89,23 +90,25 @@ const TaskCreationCard: React.FC<TaskCreationCardProps> = ({ onClose, onTaskCrea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
-            className="w-full p-4 rounded-xl bg-neutral-950/80 border border-neutral-800/60 text-neutral-200 placeholder-neutral-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all resize-none outline-none"
+            className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm placeholder-neutral-600 focus:border-white/20 focus:bg-white/[0.07] transition-all resize-none outline-none"
           />
 
-          <select
-            value={selectedProjectId || ''}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="w-full p-4 rounded-xl bg-neutral-950/80 border border-neutral-800/60 text-neutral-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
-          >
-            <option value="">Selecionar projeto (opcional)</option>
-            {projects.map(project => (
-              <option key={project.id} value={project.id}>{project.name}</option>
-            ))}
-          </select>
+          {projects.length > 0 && (
+            <select
+              value={selectedProjectId || ''}
+              onChange={(e) => setSelectedProjectId(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:border-white/20 focus:bg-white/[0.07] transition-all outline-none"
+            >
+              <option value="">Projeto (opcional)</option>
+              {projects.map(project => (
+                <option key={project.id} value={project.id}>{project.name}</option>
+              ))}
+            </select>
+          )}
 
           <button
             onClick={handleCreate}
-            className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-purple-500 to-blue-500 text-white font-medium hover:opacity-90 transition-all shadow-lg shadow-purple-500/20"
+            className="w-full py-2.5 px-4 rounded-lg bg-white text-black font-light hover:bg-white/90 transition-all"
           >
             Criar Tarefa
           </button>
@@ -301,104 +304,97 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
   const completedTasks = filteredTasks.filter(t => t.completed);
 
   return (
-    <div className="flex flex-col h-full w-full mx-auto p-6 animate-fade-in bg-[#09090B]">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold text-neutral-200">
-            <span className="text-neutral-500">ESCREVE.AI /</span> todas as tarefas
+    <div className="flex flex-col h-full w-full max-w-4xl mx-auto px-8 py-8 animate-fade-in bg-[#09090B]">
+      {/* Header - Ultra Clean */}
+      <div className="flex items-center justify-between mb-10">
+        <div className="flex items-center gap-4">
+          <h1 className="text-3xl font-light text-white tracking-tight">
+            Tarefas
           </h1>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
-            <span className="text-sm text-neutral-400">
-              {completedTasks.length} / {filteredTasks.length}
-            </span>
-            <ChevronDown size={14} className="text-neutral-500" />
-          </div>
+          <span className="text-sm text-neutral-600 font-light">
+            {completedTasks.length} de {filteredTasks.length}
+          </span>
         </div>
 
         <button
           onClick={() => setShowCreationCard(true)}
-          className="w-10 h-10 rounded-full bg-white flex items-center justify-center hover:bg-neutral-100 transition-all shadow-lg"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white transition-all"
           title="Adicionar tarefa"
         >
-          <Plus size={20} className="text-black" />
+          <Plus size={18} strokeWidth={1.5} />
+          <span className="text-sm font-light">Nova</span>
         </button>
       </div>
 
-      {/* Toolbar */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
+      {/* Toolbar - Ultra Minimal */}
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center gap-6">
           {/* View Toggle */}
-          <div className="flex items-center gap-1 p-1 rounded-lg bg-neutral-900/60 border border-neutral-800/60">
+          <div className="flex items-center gap-4">
             <button
               onClick={() => setView('list')}
-              className={`p-2 rounded-md transition-all ${
+              className={`transition-all ${
                 view === 'list'
-                  ? 'bg-neutral-800 text-neutral-200 border border-neutral-700'
-                  : 'text-neutral-500 hover:text-neutral-300'
+                  ? 'text-white'
+                  : 'text-neutral-600 hover:text-neutral-400'
               }`}
               title="Lista"
             >
-              <LayoutList size={16} />
+              <LayoutList size={20} strokeWidth={1.5} />
             </button>
             <button
               onClick={() => setView('kanban')}
-              className={`p-2 rounded-md transition-all ${
+              className={`transition-all ${
                 view === 'kanban'
-                  ? 'bg-neutral-800 text-neutral-200 border border-neutral-700'
-                  : 'text-neutral-500 hover:text-neutral-300'
+                  ? 'text-white'
+                  : 'text-neutral-600 hover:text-neutral-400'
               }`}
               title="Kanban"
             >
-              <LayoutGrid size={16} />
+              <LayoutGrid size={20} strokeWidth={1.5} />
             </button>
           </div>
 
+          <div className="w-px h-4 bg-white/10"></div>
+
           {/* Priority Filter */}
-          <div className="relative">
-            <select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value as Task['importance'] | 'all')}
-              className="appearance-none pl-9 pr-8 py-2 rounded-lg bg-neutral-900/60 border border-neutral-800/60 text-sm text-neutral-300 hover:border-neutral-700 transition-all outline-none cursor-pointer"
-            >
-              <option value="all">Prioridade</option>
-              <option value="Max">Máxima</option>
-              <option value="High">Alta</option>
-              <option value="Med">Média</option>
-              <option value="Low">Baixa</option>
-              <option value="Min">Mínima</option>
-            </select>
-            <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-            <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-          </div>
+          <select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value as Task['importance'] | 'all')}
+            className="appearance-none bg-transparent text-sm text-neutral-500 hover:text-neutral-300 transition-all outline-none cursor-pointer font-light"
+          >
+            <option value="all">Todas</option>
+            <option value="Max">Máxima</option>
+            <option value="High">Alta</option>
+            <option value="Med">Média</option>
+            <option value="Low">Baixa</option>
+            <option value="Min">Mínima</option>
+          </select>
 
           {/* Project Filter */}
           {projects.length > 0 && (
-            <div className="relative">
-              <select
-                value={selectedProjectFilter}
-                onChange={(e) => setSelectedProjectFilter(e.target.value)}
-                className="appearance-none pl-3 pr-8 py-2 rounded-lg bg-neutral-900/60 border border-neutral-800/60 text-sm text-neutral-300 hover:border-neutral-700 transition-all outline-none cursor-pointer"
-              >
-                <option value="all">Todos os Projetos</option>
-                {projects.map(project => (
-                  <option key={project.id} value={project.id}>{project.name}</option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
-            </div>
+            <select
+              value={selectedProjectFilter}
+              onChange={(e) => setSelectedProjectFilter(e.target.value)}
+              className="appearance-none bg-transparent text-sm text-neutral-500 hover:text-neutral-300 transition-all outline-none cursor-pointer font-light"
+            >
+              <option value="all">Todos</option>
+              {projects.map(project => (
+                <option key={project.id} value={project.id}>{project.name}</option>
+              ))}
+            </select>
           )}
 
-          {/* Clear Filters Button */}
+          {/* Clear Filters */}
           {(priorityFilter !== 'all' || selectedProjectFilter !== 'all') && (
             <button
               onClick={() => {
                 setPriorityFilter('all');
                 setSelectedProjectFilter('all');
               }}
-              className="px-3 py-2 rounded-lg bg-neutral-900/60 border border-neutral-800/60 text-xs text-neutral-400 hover:text-neutral-200 hover:border-neutral-700 transition-all"
+              className="text-xs text-neutral-600 hover:text-neutral-400 transition-all font-light"
             >
-              Limpar Filtros
+              Limpar
             </button>
           )}
         </div>
@@ -406,31 +402,24 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
         <div className="relative ai-toolkit-dropdown">
           <button
             onClick={() => setShowAIToolkit(!showAIToolkit)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 transition-all"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm text-purple-400/80 hover:text-purple-300 transition-all font-light"
           >
-            <Sparkles size={16} />
-            <span className="text-sm font-medium">AI Toolkit</span>
-            <ChevronDown size={16} className={`transition-transform ${showAIToolkit ? 'rotate-180' : ''}`} />
+            <Sparkles size={16} strokeWidth={1.5} />
+            <span>AI</span>
           </button>
 
           {showAIToolkit && (
-            <div className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-neutral-900 border border-neutral-800 shadow-2xl z-50 overflow-hidden animate-scale-in">
+            <div className="absolute right-0 top-full mt-2 w-56 rounded-lg bg-neutral-950 border border-white/10 shadow-2xl z-50 overflow-hidden animate-scale-in">
               {aiToolkitActions.map((action) => (
                 <button
                   key={action.id}
                   onClick={() => handleAIToolkitAction(action.id)}
-                  className={`w-full px-4 py-3 flex items-center gap-3 transition-all ${
-                    action.highlighted
-                      ? 'bg-green-500/20 hover:bg-green-500/30 border-l-2 border-green-500'
-                      : 'hover:bg-white/5'
-                  }`}
+                  className="w-full px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-all text-left"
                 >
-                  <span className="text-xl">{action.icon}</span>
-                  <div className="flex-1 text-left">
-                    <div className={`text-sm font-medium ${action.highlighted ? 'text-green-400' : 'text-neutral-200'}`}>
-                      {action.label}
-                    </div>
-                    <div className="text-xs text-neutral-500">{action.description}</div>
+                  <span className="text-base">{action.icon}</span>
+                  <div className="flex-1">
+                    <div className="text-sm text-white font-light">{action.label}</div>
+                    <div className="text-xs text-neutral-600 font-light">{action.description}</div>
                   </div>
                 </button>
               ))}
@@ -439,16 +428,12 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
         </div>
       </div>
 
-      {/* Task List */}
+      {/* Task List - Ultra Clean */}
       {view === 'list' && (
-        <div className="flex-1 overflow-y-auto pr-2 space-y-2 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent">
+        <div className="flex-1 overflow-y-auto space-y-0.5 scrollbar-thin scrollbar-thumb-white/5 scrollbar-track-transparent">
           {filteredTasks.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
-                <CheckCircle className="w-10 h-10 text-gray-600" />
-              </div>
-              <p className="text-xl font-semibold text-gray-400 mb-2">Nenhuma tarefa encontrada</p>
-              <p className="text-gray-500">Ajuste os filtros ou crie uma nova tarefa</p>
+            <div className="text-center py-32">
+              <p className="text-sm text-neutral-600 font-light">Nenhuma tarefa</p>
             </div>
           ) : (
             filteredTasks.map((task, index) => {
@@ -458,68 +443,59 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
               return (
                 <div
                   key={task.id}
-                  className="group flex items-center gap-4 p-4 rounded-xl bg-neutral-900/40 border border-neutral-800/60 hover:border-neutral-700/60 transition-all duration-200 animate-slide-up"
-                  style={{ animationDelay: `${index * 0.05}s` }}
+                  className={`group flex items-center gap-4 px-3 py-3 rounded-lg hover:bg-white/[0.02] transition-all duration-150 ${
+                    task.completed ? 'opacity-40' : ''
+                  }`}
                 >
                   <button
                     onClick={() => toggleTaskCompletion(task.id)}
                     className={`
-                      w-5 h-5 rounded-full flex items-center justify-center transition-all duration-300 flex-shrink-0
+                      w-5 h-5 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0
                       ${task.completed
-                        ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
-                        : 'border-2 border-neutral-600 hover:border-purple-500'
+                        ? 'bg-white text-black'
+                        : 'border border-neutral-700/80 hover:border-neutral-500'
                       }
                     `}
                   >
                     {task.completed && (
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
                     )}
                   </button>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className={`font-medium transition-all ${
-                        task.completed ? 'text-neutral-500 line-through' : 'text-neutral-200'
-                      }`}>
-                        {task.title}
-                      </p>
+                  <div className="flex-1 min-w-0 flex items-center gap-3">
+                    <p className={`text-[15px] transition-all font-light ${
+                      task.completed ? 'text-neutral-600 line-through' : 'text-neutral-200'
+                    }`}>
+                      {task.title}
+                    </p>
 
-                      {overdue && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
-                          <Calendar size={12} />
-                          atrasada
-                        </span>
-                      )}
+                    {task.importance && (task.importance === 'High' || task.importance === 'Max') && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-red-400/70 flex-shrink-0"></div>
+                    )}
 
-                      {project && (
-                        <span
-                          className="text-xs font-medium"
-                          style={{ color: project.color || '#888' }}
-                        >
-                          {project.name}
-                        </span>
-                      )}
-                    </div>
+                    {overdue && (
+                      <span className="text-xs text-red-400/70 font-light flex-shrink-0">
+                        atrasada
+                      </span>
+                    )}
+
+                    {project && (
+                      <span
+                        className="text-xs font-light flex-shrink-0"
+                        style={{ color: project.color ? `${project.color}80` : '#666' }}
+                      >
+                        {project.name}
+                      </span>
+                    )}
                   </div>
-
-                  {task.importance && (
-                    <Flag
-                      size={16}
-                      className={`flex-shrink-0 ${
-                        task.importance === 'High' || task.importance === 'Max' ? 'text-red-500 fill-red-500' :
-                        task.importance === 'Med' ? 'text-yellow-500 fill-yellow-500' :
-                        'text-neutral-600 fill-neutral-600'
-                      }`}
-                    />
-                  )}
 
                   <button
                     onClick={() => handleDeleteTask(task.id)}
-                    className="opacity-0 group-hover:opacity-100 p-2 rounded-lg text-neutral-500 hover:text-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
+                    className="opacity-0 group-hover:opacity-100 text-neutral-700 hover:text-neutral-400 transition-all flex-shrink-0"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={15} strokeWidth={1.5} />
                   </button>
                 </div>
               );
@@ -528,24 +504,23 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
         </div>
       )}
 
-      {/* Kanban View */}
+      {/* Kanban View - Simplified */}
       {view === 'kanban' && (
         <DndProvider backend={HTML5Backend}>
-          <div className="grid grid-cols-3 gap-6 flex-1 overflow-hidden">
+          <div className="grid grid-cols-3 gap-4 flex-1 overflow-hidden">
             {['A Fazer', 'Em Progresso', 'Concluído'].map((column, colIndex) => (
               <div
                 key={column}
-                className="flex flex-col rounded-2xl bg-neutral-900/40 border border-neutral-800/60 p-4 animate-slide-up"
-                style={{ animationDelay: `${colIndex * 0.1}s` }}
+                className="flex flex-col rounded-lg bg-white/[0.02] p-4 animate-slide-up"
+                style={{ animationDelay: `${colIndex * 0.08}s` }}
               >
                 <div className="flex items-center gap-2 mb-4">
-                  <div className={`w-2 h-2 rounded-full ${colIndex === 0 ? 'bg-neutral-400' : colIndex === 1 ? 'bg-blue-400' : 'bg-green-400'}`}></div>
-                  <h3 className="font-semibold text-neutral-200">{column}</h3>
-                  <span className="ml-auto text-xs text-neutral-500 bg-neutral-900/60 px-2 py-1 rounded-full">
+                  <h3 className="font-light text-white text-sm">{column}</h3>
+                  <span className="ml-auto text-xs text-neutral-600 font-light">
                     {colIndex === 0 ? pendingTasks.length : colIndex === 2 ? completedTasks.length : 0}
                   </span>
                 </div>
-                <div className="flex-1 space-y-3 overflow-y-auto scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent pr-2">
+                <div className="flex-1 space-y-2 overflow-y-auto scrollbar-thin scrollbar-thumb-white/5 scrollbar-track-transparent">
                   {(colIndex === 0 ? pendingTasks : colIndex === 2 ? completedTasks : []).map((task) => {
                     const project = getProjectById(task.projectId);
                     const overdue = isTaskOverdue(task);
@@ -553,58 +528,55 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
                     return (
                       <div
                         key={task.id}
-                        className="p-3 rounded-xl bg-neutral-900/60 border border-neutral-800/60 hover:border-neutral-700/60 cursor-pointer transition-all"
+                        className={`p-3 rounded-lg hover:bg-white/[0.03] cursor-pointer transition-all ${
+                          task.completed ? 'opacity-40' : ''
+                        }`}
                       >
-                        <div className="flex items-start gap-2 mb-2">
+                        <div className="flex items-start gap-3">
                           <button
                             onClick={() => toggleTaskCompletion(task.id)}
                             className={`
-                              w-4 h-4 rounded-full flex items-center justify-center transition-all duration-300 flex-shrink-0 mt-0.5
+                              w-4 h-4 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 mt-0.5
                               ${task.completed
-                                ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
-                                : 'border-2 border-neutral-600 hover:border-purple-500'
+                                ? 'bg-white text-black'
+                                : 'border border-neutral-700 hover:border-neutral-500'
                               }
                             `}
                           >
                             {task.completed && (
-                              <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                              <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                               </svg>
                             )}
                           </button>
-                          <p className={`text-sm font-medium flex-1 ${task.completed ? 'text-neutral-500 line-through' : 'text-neutral-200'}`}>
-                            {task.title}
-                          </p>
-                          {task.importance && (
-                            <Flag
-                              size={14}
-                              className={`flex-shrink-0 ${
-                                task.importance === 'High' || task.importance === 'Max' ? 'text-red-500 fill-red-500' :
-                                task.importance === 'Med' ? 'text-yellow-500 fill-yellow-500' :
-                                'text-neutral-600 fill-neutral-600'
-                              }`}
-                            />
-                          )}
-                        </div>
-
-                        {(task.dueDate || project) && (
-                          <div className="flex items-center gap-2 mt-2 flex-wrap">
-                            {overdue && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
-                                <Calendar size={10} />
-                                atrasada
-                              </span>
-                            )}
-                            {project && (
-                              <span
-                                className="text-xs font-medium"
-                                style={{ color: project.color || '#888' }}
-                              >
-                                {project.name}
-                              </span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className={`text-sm font-light ${task.completed ? 'text-neutral-600 line-through' : 'text-neutral-200'}`}>
+                                {task.title}
+                              </p>
+                              {task.importance && (task.importance === 'High' || task.importance === 'Max') && (
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-400/70"></div>
+                              )}
+                            </div>
+                            {(overdue || project) && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {overdue && (
+                                  <span className="text-xs text-red-400/70 font-light">
+                                    atrasada
+                                  </span>
+                                )}
+                                {project && (
+                                  <span
+                                    className="text-xs font-light"
+                                    style={{ color: project.color ? `${project.color}80` : '#666' }}
+                                  >
+                                    {project.name}
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
-                        )}
+                        </div>
                       </div>
                     );
                   })}

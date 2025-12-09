@@ -10,6 +10,7 @@ import {
 import Button from './UI/Button';
 import { copyToClipboard } from '../utils/clipboard';
 import { useRefresh } from '../contexts/RefreshContext';
+import { actionExecutor } from '../../utils/ai/actionExecutor';
 // import { useSession, signOut } from 'next-auth/react'; // Disabled auth
 import Image from 'next/image';
 
@@ -385,7 +386,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
       console.log('Agent response:', assistantResponseContent);
     } else {
       console.log('Using chat mode');
-      // Chat mode - send to Gemini API with user data context
+      // Chat mode - send to API with user data context and execute actions
       try {
         // Get current user data for context
         const [tasks, projects, notes, ideas] = await Promise.all([
@@ -395,10 +396,52 @@ const ChatScreen: React.FC<ChatScreenProps> = () => { // Removed session from pr
           getIdeas()
         ]);
         const userData = { tasks, projects, notes, ideas };
-        const response = await sendChatMessage(inputMessage, "chat", userData);
-        assistantResponseContent = response;
+
+        // Call the API and get the full response including actions
+        const apiResponse = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages: [{ role: 'user', content: inputMessage }],
+            userContext: userData,
+            tasks: tasks,
+            habits: []
+          }),
+        });
+
+        if (!apiResponse.ok) {
+          throw new Error('Failed to get response from chat API');
+        }
+
+        const data = await apiResponse.json();
+        assistantResponseContent = data.response || 'Desculpe, não consegui processar sua mensagem.';
+
+        // Execute actions if any were returned
+        if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
+          console.log('Executing actions:', data.actions);
+
+          for (const action of data.actions) {
+            try {
+              const result = await actionExecutor.executeAction(action);
+              if (result.success) {
+                console.log('Action executed successfully:', result.message);
+              } else {
+                console.error('Action failed:', result.message, result.error);
+                assistantResponseContent += `\n\n⚠️ ${result.message}`;
+              }
+            } catch (error) {
+              console.error('Error executing action:', error);
+              assistantResponseContent += `\n\n⚠️ Erro ao executar ação: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+            }
+          }
+
+          // Trigger refresh to update UI after actions
+          triggerRefresh();
+        }
       } catch (error) {
-        console.error('Error sending message to Gemini API:', error);
+        console.error('Error sending message to AI:', error);
         assistantResponseContent = 'Sorry, I could not get a response from the AI.';
       }
     }
