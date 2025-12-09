@@ -8,8 +8,8 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
 // API URLs
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-// Hardcoded model
-const MODEL = 'openai/gpt-5-nano';
+// Hardcoded model - GPT-4o-mini (fast, cheap, reliable)
+const MODEL = 'openai/gpt-4o-mini';
 
 interface APIResponse {
   id?: string;
