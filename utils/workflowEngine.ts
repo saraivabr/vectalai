@@ -92,7 +92,7 @@ const executeWorkflowAction = async (workflow: Workflow, context: WorkflowContex
     case 'send_notification':
       // Browser notification
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('Vectal', {
+        new Notification('Workflow Notification', {
           body: context.triggerData?.message || 'Workflow executado!',
           icon: '/favicon.ico'
         });

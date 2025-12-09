@@ -1,4 +1,4 @@
-# Vectal.ai
+# Tarefas
 
 Productivity and task management application with AI-powered features.
 

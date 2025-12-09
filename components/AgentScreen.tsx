@@ -7,14 +7,8 @@ import { getTasks, getProjects, getHabits, getUserContext, addTask, addIdea, add
 import { useRefresh } from '../contexts/RefreshContext';
 import ReactMarkdown from 'react-markdown';
 import { triggerChatMessageWorkflow, triggerTaskCreatedWorkflow } from '../utils/workflowEngine';
-import { MODELS as AVAILABLE_MODELS } from '../utils/models';
-
-// Available models for selection mapped to AgentScreen format
-const MODELS = AVAILABLE_MODELS.map(model => ({
-  id: model.id,
-  name: model.displayName,
-  icon: model.name.includes('Haiku') ? '🌸' : model.name.includes('Sonnet') ? '🎭' : '👑'
-}));
+// Modelo fixo - gpt5-nano
+const DEFAULT_MODEL = 'openai/gpt-5-nano';
 
 // Enhanced quick suggestions with categories
 const QUICK_SUGGESTIONS = [
@@ -66,8 +60,7 @@ const AgentScreen: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState(MODELS[0].id);
-  const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const selectedModel = DEFAULT_MODEL;
   const [executedActions, setExecutedActions] = useState<string[]>([]);
 
   // Proactive features
@@ -368,7 +361,6 @@ const AgentScreen: React.FC = () => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
-  const getModelInfo = () => MODELS.find(m => m.id === selectedModel) || MODELS[0];
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -383,12 +375,8 @@ const AgentScreen: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
-            <span className="text-white text-sm">V</span>
-          </div>
           <div>
-            <span className="text-white font-medium">Vectal</span>
-            <span className="text-xs text-gray-500 ml-2">Assistente de Tarefas</span>
+            <span className="text-white font-medium">Tarefas</span>
           </div>
         </div>
 
@@ -475,21 +463,16 @@ const AgentScreen: React.FC = () => {
           <div className="flex flex-col items-center justify-center h-full text-center px-4">
             {/* Welcome Animation */}
             <div className="relative mb-6">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center animate-pulse">
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-              </div>
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center border-2 border-black">
-                <span className="text-xs">✓</span>
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                <span className="text-2xl">💬</span>
               </div>
             </div>
 
             <h2 className="text-2xl font-bold text-white mb-2">
-              {userContext?.name ? `Olá, ${userContext.name}! 👋` : 'Olá! Sou o Vectal 👋'}
+              {userContext?.name ? `Olá, ${userContext.name}! 👋` : 'Olá! 👋'}
             </h2>
             <p className="text-gray-400 max-w-md mb-2">
-              Seu assistente de produtividade inteligente. Posso criar tarefas, analisar sua produtividade, e muito mais.
+              Como posso ajudar?
             </p>
 
             {/* Quick stats */}
@@ -507,14 +490,14 @@ const AgentScreen: React.FC = () => {
             )}
 
             {/* Quick Actions Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 w-full max-w-lg">
+            <div className="grid grid-cols-2 gap-2 w-full max-w-md">
               {QUICK_SUGGESTIONS.map((suggestion, i) => (
                 <button
                   key={i}
                   onClick={() => handleSuggestionClick(suggestion.prompt)}
-                  className="flex items-center gap-3 p-4 bg-[#1A1A1D] hover:bg-[#232326] border border-white/10 rounded-xl transition-all group"
+                  className="flex items-center gap-2 p-3 bg-[#1A1A1D] hover:bg-[#232326] border border-white/10 rounded-lg transition-all group"
                 >
-                  <span className="text-2xl group-hover:scale-110 transition-transform">{suggestion.icon}</span>
+                  <span className="text-xl group-hover:scale-110 transition-transform">{suggestion.icon}</span>
                   <span className="text-white text-sm font-medium">{suggestion.text}</span>
                 </button>
               ))}
@@ -530,7 +513,7 @@ const AgentScreen: React.FC = () => {
                 <div className={`max-w-[85%] ${message.role === 'user' ? '' : 'flex gap-3'}`}>
                   {message.role === 'assistant' && (
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex-shrink-0 flex items-center justify-center">
-                      <span className="text-white text-xs">V</span>
+                      <span className="text-white text-sm">🤖</span>
                     </div>
                   )}
                   <div>
@@ -573,7 +556,7 @@ const AgentScreen: React.FC = () => {
               <div className="flex justify-start">
                 <div className="flex gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex-shrink-0 flex items-center justify-center">
-                    <span className="text-white text-xs">V</span>
+                    <span className="text-white text-sm">🤖</span>
                   </div>
                   <div className="bg-[#1A1A1D] rounded-2xl px-4 py-3 border border-white/10">
                     <div className="flex items-center gap-1">
@@ -622,55 +605,6 @@ const AgentScreen: React.FC = () => {
                 <path d="M12 19V5"></path>
               </svg>
             </button>
-          </div>
-
-          {/* Model selector row */}
-          <div className="flex items-center justify-between px-4 py-2 border-t border-white/5">
-            {/* Model dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setShowModelDropdown(!showModelDropdown)}
-                className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors rounded-lg hover:bg-white/5"
-              >
-                <span>{getModelInfo().icon}</span>
-                <span>{getModelInfo().name}</span>
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m6 9 6 6 6-6"></path>
-                </svg>
-              </button>
-
-              {showModelDropdown && (
-                <div className="absolute bottom-full left-0 mb-2 w-48 bg-[#1A1A1D] border border-white/10 rounded-lg shadow-xl overflow-hidden z-50">
-                  {MODELS.map((model) => (
-                    <button
-                      key={model.id}
-                      onClick={() => {
-                        setSelectedModel(model.id);
-                        setShowModelDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-3 text-left px-4 py-2.5 text-sm transition-colors ${
-                        selectedModel === model.id
-                          ? 'bg-purple-600/20 text-purple-400'
-                          : 'text-gray-300 hover:bg-white/5'
-                      }`}
-                    >
-                      <span>{model.icon}</span>
-                      <span>{model.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Message count and task stats */}
-            <div className="flex items-center gap-3 text-xs text-gray-600">
-              {tasks.length > 0 && (
-                <span className="text-purple-400/70">{tasks.length} tarefas</span>
-              )}
-              {messages.length > 0 && (
-                <span>{messages.length} mensagens</span>
-              )}
-            </div>
           </div>
         </div>
       </div>

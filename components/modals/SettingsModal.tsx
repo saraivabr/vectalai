@@ -71,7 +71,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       }
 
       // Load settings from localStorage
-      const savedSettings = localStorage.getItem('vectal-user-settings');
+      const savedSettings = localStorage.getItem('user-settings');
       if (savedSettings) {
         setSettings({ ...defaultSettings, ...JSON.parse(savedSettings) });
       }
@@ -91,7 +91,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       }
 
       // Save settings to localStorage
-      localStorage.setItem('vectal-user-settings', JSON.stringify(settings));
+      localStorage.setItem('user-settings', JSON.stringify(settings));
 
       setSaveMessage('Configurações salvas com sucesso!');
       setTimeout(() => {

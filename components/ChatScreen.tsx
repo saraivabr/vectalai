@@ -10,14 +10,10 @@ import {
   addFeedback
 } from '../utils/storage';
 import { auth } from '../utils/firebase';
-import Button from './UI/Button';
 import { copyToClipboard } from '../utils/clipboard';
 import { useRefresh } from '../contexts/RefreshContext';
-import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { MODELS } from '../utils/models';
-import ModelSelector from './ModelSelector';
 import { triggerChatMessageWorkflow, triggerTaskCreatedWorkflow, triggerTaskCompletedWorkflow } from '../utils/workflowEngine';
 
 interface ChatScreenProps { }
@@ -27,14 +23,6 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [currentMode, setCurrentMode] = useState<'chat' | 'agent' | 'deep-research'>('chat');
-  const [showModelSelector, setShowModelSelector] = useState(false);
-  const [selectedModel, setSelectedModel] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('selectedModel');
-      return saved || 'Claude Haiku 4.5';
-    }
-    return 'Claude Haiku 4.5';
-  });
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { triggerRefresh } = useRefresh();
@@ -290,8 +278,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
           user ? getUserContext(user.uid) : Promise.resolve(null)
         ]);
         const userData = { tasks, projects, notes, ideas, userContext };
-        const currentModel = MODELS.find(m => m.name === selectedModel);
-        const modelId = currentModel?.id || 'anthropic/claude-3.5-haiku';
+        const modelId = 'openai/gpt-5-nano';
         const response = await sendChatMessage(messageContent, "chat", userData, modelId);
         assistantResponseContent = response;
       } catch (error) {
@@ -407,12 +394,6 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     scrollToBottom();
   }, [messages]);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('selectedModel', selectedModel);
-    }
-  }, [selectedModel]);
-
   // Proactive agent: Suggest tasks when chat loads
   useEffect(() => {
     const showProactiveMessage = async () => {
@@ -488,37 +469,37 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     <div className="flex flex-col h-full bg-[#1A1A1A] text-white w-full flex-grow overflow-hidden relative">
       {/* Deep Research Indicator */}
       {currentMode === 'deep-research' && (
-        <div className="absolute top-0 left-0 right-0 z-10 bg-blue-900/50 border-b border-blue-500/50 p-2 text-center text-xs text-blue-200 backdrop-blur-sm">
+        <div className="absolute top-0 left-0 right-0 z-10 bg-blue-900/50 border-b border-blue-500/50 p-3 text-center text-sm text-blue-200 backdrop-blur-sm">
           <span className="font-bold">Ultra Search:</span> Deep Research Mode Ativado
         </div>
       )}
       {/* Messages Area */}
-      <div className="flex-grow p-6 overflow-y-auto space-y-6 no-scrollbar">
+      <div className="flex-grow p-8 overflow-y-auto space-y-8 no-scrollbar">
         {messages.length === 0 ? (
           <div className="text-center flex flex-col items-center justify-center h-full">
-            <div className="mb-6">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="mb-8">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
             </div>
-            <p className="text-xl font-medium text-white/90 mb-8">Como posso ajudar?</p>
+            <p className="text-2xl font-medium text-white/90">Como posso ajudar?</p>
           </div>
         ) : (
-          <div className="w-full max-w-3xl mx-auto space-y-6">
+          <div className="w-full max-w-4xl mx-auto space-y-8">
             {messages.map((message, index) => (
-              <div key={index} className="space-y-3">
+              <div key={index} className="space-y-4">
                 {message.role === 'user' ? (
                   <div className="flex justify-end">
-                    <div className="bg-[#333333] rounded-lg px-4 py-2 max-w-[80%]">
-                      <p className="text-white">{message.content}</p>
+                    <div className="bg-[#2C2C2C] rounded-2xl px-6 py-3 max-w-[75%]">
+                      <p className="text-white/90">{message.content}</p>
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div className="group relative">
-                      <div className="bg-[#444444] rounded-lg px-4 py-2 text-white">
+                      <div className="bg-[#262626] rounded-2xl px-6 py-4 text-white">
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm]}
                           components={{
@@ -544,10 +525,10 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                       </div>
                     </div>
                     {/* Reaction buttons below AI message */}
-                    <div className="flex items-center space-x-2 mt-2">
+                    <div className="flex items-center space-x-3 mt-2">
                       <button
                         onClick={() => copyToClipboard(message.content)}
-                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                        className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 transition-colors"
                         title="Copiar"
                       >
                         <svg className="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -557,7 +538,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                       </button>
                       <button
                         onClick={() => handleFeedback(`msg-${index}`, 'up', message.content)}
-                        className={`p-2 rounded-lg transition-colors ${feedbackGiven[`msg-${index}`] === 'up'
+                        className={`p-2.5 rounded-xl transition-colors ${feedbackGiven[`msg-${index}`] === 'up'
                           ? 'bg-green-500/20 hover:bg-green-500/30'
                           : 'bg-white/5 hover:bg-white/10'
                           }`}
@@ -569,7 +550,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
                       </button>
                       <button
                         onClick={() => handleFeedback(`msg-${index}`, 'down', message.content)}
-                        className={`p-2 rounded-lg transition-colors ${feedbackGiven[`msg-${index}`] === 'down'
+                        className={`p-2.5 rounded-xl transition-colors ${feedbackGiven[`msg-${index}`] === 'down'
                           ? 'bg-red-500/20 hover:bg-red-500/30'
                           : 'bg-white/5 hover:bg-white/10'
                           }`}
@@ -590,11 +571,11 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       </div>
 
       {/* Input Area */}
-      <div className="p-4 bg-[#1A1A1A] border-t border-[#333333]">
-        <div className="w-full">
+      <div className="p-6 bg-[#1A1A1A] border-t border-[#333333]">
+        <div className="w-full max-w-4xl mx-auto">
           {/* Attached Files Display */}
           {attachedFiles.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-2">
+            <div className="mb-3 flex flex-wrap gap-2">
               {attachedFiles.map((file, index) => (
                 <div
                   key={index}
@@ -618,14 +599,14 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
             </div>
           )}
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-3">
             {/* Plus Button */}
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="p-2 hover:bg-white/5 rounded-full transition-colors"
+              className="p-3 hover:bg-white/5 rounded-xl transition-colors"
               title="Anexar arquivo"
             >
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
               </svg>
             </button>
@@ -641,30 +622,18 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
             {/* Input */}
             <input
               type="text"
-              className="flex-grow bg-[#2C2C2C] p-3 rounded-full text-white placeholder-[#888888] focus:outline-none"
-              placeholder="Message Vectal..."
+              className="flex-grow bg-[#262626] p-4 rounded-2xl text-white placeholder-[#888888] focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+              placeholder="Mensagem..."
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
               disabled={isLoading}
             />
 
-            {/* Model Selector Button */}
-            <button
-              onClick={() => setShowModelSelector(true)}
-              className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors group"
-              title="Selecionar modelo de IA"
-            >
-              <svg className="w-4 h-4 text-white/60 group-hover:text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <span className="text-sm text-white/80 group-hover:text-white">{selectedModel}</span>
-            </button>
-
             {/* Deep Research Toggle */}
             <button
               onClick={() => setCurrentMode(prev => prev === 'deep-research' ? 'chat' : 'deep-research')}
-              className={`p-2 rounded-full transition-colors ${currentMode === 'deep-research'
+              className={`p-3 rounded-xl transition-colors ${currentMode === 'deep-research'
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/50'
                 : 'hover:bg-white/5 text-white/60'
                 }`}
@@ -678,7 +647,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
             {/* Microphone Button */}
             <button
               onClick={handleVoiceInput}
-              className={`p-2 rounded-full transition-colors ${isListening
+              className={`p-3 rounded-xl transition-colors ${isListening
                 ? 'bg-red-500/20 hover:bg-red-500/30'
                 : 'hover:bg-white/5'
                 }`}
@@ -693,7 +662,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
             <button
               onClick={handleSendMessage}
               disabled={isLoading || !inputMessage.trim()}
-              className="p-2 rounded-full bg-purple-600 hover:bg-purple-700 disabled:bg-white/10 disabled:cursor-not-allowed transition-colors"
+              className="p-3 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:bg-white/10 disabled:cursor-not-allowed transition-colors"
             >
               {isLoading ? (
                 <div className="w-5 h-5 rounded-full animate-spin border-2 border-white/20 border-t-white" />
@@ -707,13 +676,6 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
         </div>
       </div>
 
-      {/* Model Selector Modal */}
-      <ModelSelector
-        isOpen={showModelSelector}
-        onClose={() => setShowModelSelector(false)}
-        selectedModel={selectedModel}
-        onSelectModel={setSelectedModel}
-      />
     </div>
   );
 };

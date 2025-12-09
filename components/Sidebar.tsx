@@ -150,22 +150,17 @@ const Sidebar: React.FC<SidebarProps> = () => {
   if (collapsed) {
     return (
       <div className="flex flex-col h-[100dvh] bg-black border-r border-white/10 w-[60px] transition-all duration-200">
-        {/* Header - Logo Icon */}
+        {/* Header - Collapse Button */}
         <div className="flex items-center justify-center h-12 border-b border-white/10">
-          <div className="group relative">
-            <button
-              onClick={toggleCollapsed}
-              className="p-2 rounded-lg hover:bg-white/5 transition-all"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
-                <path d="M2.5 16.88a1 1 0 0 1-.32-1.43l9-13.02a1 1 0 0 1 1.64 0l9 13.01a1 1 0 0 1-.32 1.44l-8.51 4.86a2 2 0 0 1-1.98 0Z"></path>
-                <path d="M12 2v20"></path>
-              </svg>
-            </button>
-            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-              escreve.ai
-            </div>
-          </div>
+          <button
+            onClick={toggleCollapsed}
+            className="p-2 rounded-lg hover:bg-white/5 transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
+              <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+              <path d="M9 3v18"></path>
+            </svg>
+          </button>
         </div>
 
         {/* Navigation Icons */}
@@ -239,38 +234,29 @@ const Sidebar: React.FC<SidebarProps> = () => {
   return (
     <div className="flex flex-col h-[100dvh] bg-black border-r border-white/10 w-[260px] transition-all duration-200">
       {/* Header */}
-      <div className="flex items-center h-12 px-2 border-b border-white/10 justify-between">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={toggleCollapsed}
-            className="p-2 rounded-lg hover:bg-white/5 transition-all"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white rotate-180">
-              <rect width="18" height="18" x="3" y="3" rx="2"></rect>
-              <path d="M9 3v18"></path>
-            </svg>
-          </button>
-          <div className="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
-              <path d="M2.5 16.88a1 1 0 0 1-.32-1.43l9-13.02a1 1 0 0 1 1.64 0l9 13.01a1 1 0 0 1-.32 1.44l-8.51 4.86a2 2 0 0 1-1.98 0Z"></path>
-              <path d="M12 2v20"></path>
-            </svg>
-            <h1 className="text-white text-lg font-semibold">escreve.ai</h1>
-          </div>
-        </div>
+      <div className="flex items-center h-12 px-3 border-b border-white/10 justify-between">
+        <h1 className="text-white text-base font-medium">Tarefas</h1>
+        <button
+          onClick={toggleCollapsed}
+          className="p-1.5 rounded hover:bg-white/5 transition-all"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
+            <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+            <path d="M9 3v18"></path>
+          </svg>
+        </button>
       </div>
 
       {/* Navigation */}
-      <div className="px-2 pt-2 mb-1 space-y-1">
-
+      <div className="px-2 pt-3 space-y-0.5">
         {menuItems.map((item) => (
           <button
             key={item.path}
             onClick={() => router.push(item.path)}
-            className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${isActive(item.path) ? 'bg-[#232323] text-white font-medium' : 'text-gray-400 hover:bg-[#232323] hover:text-white'
+            className={`w-full flex items-center gap-2.5 text-sm px-2.5 py-2 rounded-md transition-colors ${isActive(item.path) ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
               }`}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               {item.customIcon || item.icon}
             </svg>
             <span>{item.label}</span>
@@ -279,10 +265,10 @@ const Sidebar: React.FC<SidebarProps> = () => {
 
         <button
           onClick={() => setShowStatsModal(true)}
-          className={`w-full flex items-center gap-1.5 text-[15px] px-2 py-1 rounded-md transition-all duration-200 ${showStatsModal ? 'bg-white/10 text-white font-medium' : 'text-gray-400 hover:bg-white/5 hover:text-white'
+          className={`w-full flex items-center gap-2.5 text-sm px-2.5 py-2 rounded-md transition-colors ${showStatsModal ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'
             }`}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M13 17V9"></path>
             <path d="M18 17V5"></path>
             <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
@@ -290,41 +276,32 @@ const Sidebar: React.FC<SidebarProps> = () => {
           </svg>
           <span>Estatísticas</span>
         </button>
-
       </div>
 
       {/* Projects Section */}
-      <div className="flex-1 min-h-0 flex flex-col px-2 pt-2">
-        <div className="mb-1">
-          <div className="w-full flex items-center justify-between gap-1.5 text-[15px] px-2 py-1 rounded bg-white/5 text-gray-400">
-            <div className="flex items-center gap-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500">
-                <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
-                <path d="M2 10h20"></path>
+      <div className="flex-1 min-h-0 flex flex-col px-2 pt-4">
+        <div className="mb-2">
+          <div className="flex items-center justify-between px-2 mb-2">
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Projetos</span>
+            <button
+              onClick={() => setShowNewProjectModal(true)}
+              className="p-1 rounded transition-colors text-gray-500 hover:bg-white/5 hover:text-white"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path>
               </svg>
-              <span>Projetos</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setShowNewProjectModal(true)}
-                className="p-1 rounded transition-colors text-gray-400 hover:bg-white/10 hover:text-white"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12h14"></path>
-                  <path d="M12 5v14"></path>
-                </svg>
-              </button>
-            </div>
+            </button>
           </div>
 
           {/* Projects List */}
-          <div className="mt-1 space-y-0.5 max-h-40 overflow-y-auto custom-scrollbar-thin">
+          <div className="space-y-0.5 max-h-40 overflow-y-auto custom-scrollbar-thin">
             {/* Inbox always first */}
             <button
               onClick={() => router.push('/tasks')}
-              className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all"
+              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-left text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
             >
-              <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: 'rgb(255, 255, 255)' }}></div>
+              <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: 'rgb(255, 255, 255)' }}></div>
               <span className="truncate">Caixa de Entrada</span>
             </button>
 
@@ -332,88 +309,78 @@ const Sidebar: React.FC<SidebarProps> = () => {
               <button
                 key={project.id}
                 onClick={() => router.push(`/tasks?project=${project.id}`)}
-                className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all group"
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-left text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
               >
                 <div
-                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
                   style={{ backgroundColor: getProjectColor(index + 1) }}
                 ></div>
                 <span className="truncate">{project.name}</span>
               </button>
             ))}
 
-            <button
-              onClick={() => setShowNewProjectModal(true)}
-              className="flex items-center gap-1.5 w-full px-2 py-1 text-xs text-gray-500 hover:text-white hover:bg-white/5 rounded transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14"></path>
-                <path d="M12 5v14"></path>
-              </svg>
-              Novo projeto
-            </button>
+            {projects.length === 0 && (
+              <button
+                onClick={() => setShowNewProjectModal(true)}
+                className="flex items-center gap-2 w-full px-2 py-1.5 text-xs text-gray-500 hover:text-white hover:bg-white/5 rounded transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path>
+                </svg>
+                Adicionar projeto
+              </button>
+            )}
           </div>
         </div>
 
         {/* Chats Section */}
         <div className="flex-1 min-h-0 mt-4">
-          <div className="flex items-center justify-between px-2 py-1.5 bg-white/5 rounded-sm mb-2">
-            <h3 className="text-sm font-medium text-gray-400 flex items-center gap-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500">
-                <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"></path>
-              </svg>
-              Conversas
-            </h3>
+          <div className="flex items-center justify-between px-2 mb-2">
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Conversas</span>
           </div>
 
           <div className="overflow-y-auto max-h-[200px] custom-scrollbar-thin space-y-1">
             {groupedChats.last7Days.length > 0 && (
               <div>
-                <div className="px-2 mb-1 text-xs text-gray-600 italic">Últimos 7 Dias</div>
+                <div className="px-2 mb-1 text-xs text-gray-600">Últimos 7 dias</div>
                 {groupedChats.last7Days.map(chat => (
                   <button
                     key={chat.id}
                     onClick={() => router.push(`/agent?chat=${chat.id}`)}
-                    className="w-full group rounded-md hover:bg-white/5 my-0.5"
+                    className="w-full text-left px-2 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded-md transition-colors truncate"
                   >
-                    <div className="w-full text-left px-2 py-1 cursor-pointer">
-                      <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
-                    </div>
+                    {chat.title}
                   </button>
                 ))}
               </div>
             )}
 
             {groupedChats.last30Days.length > 0 && (
-              <div>
-                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Últimos 30 Dias</div>
+              <div className="mt-3">
+                <div className="px-2 mb-1 text-xs text-gray-600">Últimos 30 dias</div>
                 {groupedChats.last30Days.map(chat => (
                   <button
                     key={chat.id}
                     onClick={() => router.push(`/agent?chat=${chat.id}`)}
-                    className="w-full group rounded-md hover:bg-white/5 my-0.5"
+                    className="w-full text-left px-2 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded-md transition-colors truncate"
                   >
-                    <div className="w-full text-left px-2 py-1 cursor-pointer">
-                      <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
-                    </div>
+                    {chat.title}
                   </button>
                 ))}
               </div>
             )}
 
             {groupedChats.older.length > 0 && (
-              <div>
-                <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Mais de 30 Dias</div>
+              <div className="mt-3">
+                <div className="px-2 mb-1 text-xs text-gray-600">Mais antigos</div>
                 {groupedChats.older.map(chat => (
                   <button
                     key={chat.id}
                     onClick={() => router.push(`/agent?chat=${chat.id}`)}
-                    className="w-full group rounded-md hover:bg-white/5 my-0.5"
+                    className="w-full text-left px-2 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded-md transition-colors truncate"
                   >
-                    <div className="w-full text-left px-2 py-1 cursor-pointer">
-                      <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
-                    </div>
+                    {chat.title}
                   </button>
                 ))}
               </div>
@@ -421,7 +388,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
 
             {chats.length === 0 && (
               <div className="px-2 py-4 text-center text-xs text-gray-600">
-                Nenhuma conversa ainda
+                Nenhuma conversa
               </div>
             )}
           </div>
@@ -448,7 +415,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
             )}
             <div className="flex flex-col text-left min-w-0 flex-1">
               <span className="text-sm text-gray-300 truncate">{userName}</span>
-              <span className="text-xs text-gray-500 truncate">Escreve.AI Free</span>
+              <span className="text-xs text-gray-500 truncate">{userEmail}</span>
             </div>
             <svg
               xmlns="http://www.w3.org/2000/svg"
