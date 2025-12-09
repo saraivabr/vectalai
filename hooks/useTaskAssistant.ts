@@ -89,10 +89,10 @@ export const useTaskAssistant = (): UseTaskAssistantReturn => {
   const proactiveTimerRef = useRef<NodeJS.Timeout>();
   const idleTimerRef = useRef<NodeJS.Timeout>();
 
-  // Load conversation history from sessionStorage
+  // Load conversation history from localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const stored = sessionStorage.getItem(`assistant_messages_${sessionId}`);
+      const stored = localStorage.getItem(`assistant_messages_${sessionId}`);
       if (stored) {
         try {
           setMessages(JSON.parse(stored));
@@ -101,7 +101,7 @@ export const useTaskAssistant = (): UseTaskAssistantReturn => {
         }
       }
 
-      const storedActions = sessionStorage.getItem(`assistant_actions_${sessionId}`);
+      const storedActions = localStorage.getItem(`assistant_actions_${sessionId}`);
       if (storedActions) {
         try {
           setExecutedActions(JSON.parse(storedActions));
@@ -112,17 +112,17 @@ export const useTaskAssistant = (): UseTaskAssistantReturn => {
     }
   }, [sessionId]);
 
-  // Save conversation to sessionStorage
+  // Save conversation to localStorage
   useEffect(() => {
     if (typeof window !== 'undefined' && messages.length > 0) {
-      sessionStorage.setItem(`assistant_messages_${sessionId}`, JSON.stringify(messages));
+      localStorage.setItem(`assistant_messages_${sessionId}`, JSON.stringify(messages));
     }
   }, [messages, sessionId]);
 
-  // Save executed actions to sessionStorage
+  // Save executed actions to localStorage
   useEffect(() => {
     if (typeof window !== 'undefined' && executedActions.length > 0) {
-      sessionStorage.setItem(`assistant_actions_${sessionId}`, JSON.stringify(executedActions));
+      localStorage.setItem(`assistant_actions_${sessionId}`, JSON.stringify(executedActions));
     }
   }, [executedActions, sessionId]);
 
@@ -376,8 +376,8 @@ export const useTaskAssistant = (): UseTaskAssistantReturn => {
     setMessages([]);
     setExecutedActions([]);
     if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(`assistant_messages_${sessionId}`);
-      sessionStorage.removeItem(`assistant_actions_${sessionId}`);
+      localStorage.removeItem(`assistant_messages_${sessionId}`);
+      localStorage.removeItem(`assistant_actions_${sessionId}`);
     }
   }, [sessionId]);
 

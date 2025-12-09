@@ -79,11 +79,11 @@ const AgentScreen: React.FC = () => {
     scrollToBottom();
   }, [messages]);
 
-  // Load chat conversation from sessionStorage when chatId changes
+  // Load chat conversation from localStorage when chatId changes
   useEffect(() => {
     if (chatId && typeof chatId === 'string') {
       try {
-        const savedMessages = sessionStorage.getItem(`assistant_messages_${chatId}`);
+        const savedMessages = localStorage.getItem(`assistant_messages_${chatId}`);
         if (savedMessages) {
           const parsedMessages = JSON.parse(savedMessages);
           setMessages(parsedMessages);
@@ -93,6 +93,17 @@ const AgentScreen: React.FC = () => {
       }
     }
   }, [chatId]);
+
+  // Save messages to localStorage whenever they change
+  useEffect(() => {
+    if (chatId && typeof chatId === 'string' && messages.length > 0) {
+      try {
+        localStorage.setItem(`assistant_messages_${chatId}`, JSON.stringify(messages));
+      } catch (error) {
+        console.error('Error saving chat messages:', error);
+      }
+    }
+  }, [messages, chatId]);
 
   // Fetch all data for context
   useEffect(() => {
@@ -340,6 +351,10 @@ const AgentScreen: React.FC = () => {
   const handleNewChat = () => {
     setMessages([]);
     setInputMessage('');
+    // Clear localStorage for this chat
+    if (chatId && typeof chatId === 'string') {
+      localStorage.removeItem(`assistant_messages_${chatId}`);
+    }
     inputRef.current?.focus();
   };
 
