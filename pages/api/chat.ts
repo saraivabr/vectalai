@@ -10,18 +10,24 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-// Default model
-const DEFAULT_MODEL = 'gpt-4o-mini';
+// Default model (use Claude Haiku as default)
+const DEFAULT_MODEL = 'anthropic/claude-3.5-haiku';
 
-// Model mapping
+// Model mapping - supports both model IDs and names for backward compatibility
 const MODEL_MAP: { [key: string]: { provider: 'openai' | 'openrouter'; model: string } } = {
+  // Direct OpenRouter model IDs (from utils/models.ts)
+  'anthropic/claude-3.5-haiku': { provider: 'openrouter', model: 'anthropic/claude-3.5-haiku' },
+  'anthropic/claude-sonnet-4-20250514': { provider: 'openrouter', model: 'anthropic/claude-sonnet-4-20250514' },
+  'anthropic/claude-opus-4-20250514': { provider: 'openrouter', model: 'anthropic/claude-opus-4-20250514' },
+
+  // Legacy mappings for backward compatibility
   'gpt-4o': { provider: 'openai', model: 'gpt-4o' },
   'gpt-4o-mini': { provider: 'openai', model: 'gpt-4o-mini' },
   'gpt-4': { provider: 'openai', model: 'gpt-4' },
   'gpt-3.5-turbo': { provider: 'openai', model: 'gpt-3.5-turbo' },
-  'haiku': { provider: 'openrouter', model: 'anthropic/claude-3-haiku' },
-  'sonnet': { provider: 'openrouter', model: 'anthropic/claude-3.5-sonnet' },
-  'opus': { provider: 'openrouter', model: 'anthropic/claude-opus-4' },
+  'haiku': { provider: 'openrouter', model: 'anthropic/claude-3.5-haiku' },
+  'sonnet': { provider: 'openrouter', model: 'anthropic/claude-sonnet-4-20250514' },
+  'opus': { provider: 'openrouter', model: 'anthropic/claude-opus-4-20250514' },
   'deepseek/deepseek-r1-0528': { provider: 'openrouter', model: 'deepseek/deepseek-r1-0528' },
 };
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDrag, useDrop, DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { Task, getTasks, Project, getProjects, addTask, updateTask, deleteTask } from '../utils/storage';
+import { Task, getTasks, Project, getProjects, addTask, updateTask, deleteTask, handleTaskCompletion } from '../utils/storage';
 import Card from './UI/Card';
 import Button from './UI/Button';
 import { useRefresh } from '../contexts/RefreshContext';
@@ -155,7 +155,9 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
   const toggleTaskCompletion = async (id: string) => {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
-    await updateTask(id, { completed: !task.completed });
+
+    // Use handleTaskCompletion for recurring task automation
+    await handleTaskCompletion(id, !task.completed);
     triggerRefresh();
   };
 
@@ -174,12 +176,105 @@ const TasksList: React.FC<TasksListProps> = ({ initialProjectFilter }) => {
     return projects.find(p => p.id === projectId);
   };
 
-  const handleAIToolkitAction = (actionId: string) => {
-    const action = aiToolkitActions.find(a => a.id === actionId);
-    if (action) {
-      alert(`✨ ${action.label}: ${action.description}`);
+  const handleAIToolkitAction = async (actionId: string) => {
+    try {
+      switch (actionId) {
+        case 'cleanup':
+          await handleCleanup();
+          break;
+        case 'refocus':
+          await handleRefocus();
+          break;
+        case 'deprioritize':
+          await handleDeprioritize();
+          break;
+      }
+    } catch (error) {
+      console.error('Error executing AI Toolkit action:', error);
+      alert('Erro ao executar ação. Por favor, tente novamente.');
     }
     setShowAIToolkit(false);
+  };
+
+  // Cleanup: Archive or delete completed tasks older than 7 days
+  const handleCleanup = async () => {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    let deletedCount = 0;
+    for (const task of tasks) {
+      if (task.completed && new Date(task.createdAt) < sevenDaysAgo) {
+        await deleteTask(task.id);
+        deletedCount++;
+      }
+    }
+
+    if (deletedCount > 0) {
+      alert(`✨ Cleanup concluído! ${deletedCount} tarefa(s) antiga(s) removida(s).`);
+      triggerRefresh();
+    } else {
+      alert('Nenhuma tarefa antiga para limpar.');
+    }
+  };
+
+  // Re-focus: Clear all isFocusOfDay and set highest priority task
+  const handleRefocus = async () => {
+    const incompleteTasks = tasks.filter(t => !t.completed);
+
+    if (incompleteTasks.length === 0) {
+      alert('Não há tarefas pendentes para focar.');
+      return;
+    }
+
+    // Clear all focus flags
+    for (const task of tasks) {
+      if (task.isFocusOfDay) {
+        await updateTask(task.id, { isFocusOfDay: false });
+      }
+    }
+
+    // Find highest priority task
+    const priorityOrder = { 'Max': 1, 'High': 2, 'Med': 3, 'Low': 4, 'Min': 5 };
+    incompleteTasks.sort((a, b) => {
+      const aPriority = priorityOrder[a.importance || 'Med'] || 3;
+      const bPriority = priorityOrder[b.importance || 'Med'] || 3;
+
+      if (aPriority !== bPriority) return aPriority - bPriority;
+
+      // If same priority, sort by due date (earlier first)
+      if (a.dueDate && b.dueDate) {
+        return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      }
+      if (a.dueDate) return -1;
+      if (b.dueDate) return 1;
+
+      return 0;
+    });
+
+    const highestPriorityTask = incompleteTasks[0];
+    await updateTask(highestPriorityTask.id, { isFocusOfDay: true });
+
+    alert(`✨ Re-focus concluído! "${highestPriorityTask.title}" definida como foco do dia.`);
+    triggerRefresh();
+  };
+
+  // De-prioritize: Reduce importance of all High/Max tasks to Med
+  const handleDeprioritize = async () => {
+    let updatedCount = 0;
+
+    for (const task of tasks) {
+      if (task.importance === 'High' || task.importance === 'Max') {
+        await updateTask(task.id, { importance: 'Med' });
+        updatedCount++;
+      }
+    }
+
+    if (updatedCount > 0) {
+      alert(`✨ De-prioritize concluído! ${updatedCount} tarefa(s) reduzida(s) para prioridade Média.`);
+      triggerRefresh();
+    } else {
+      alert('Nenhuma tarefa de alta prioridade para reduzir.');
+    }
   };
 
   // Close dropdown when clicking outside

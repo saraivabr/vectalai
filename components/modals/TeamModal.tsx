@@ -48,7 +48,7 @@ const TeamModal: React.FC<TeamModalProps> = ({ team, onClose, onSave }) => {
 
     const teamData: Team = {
       name: name.trim(),
-      description: description.trim() || undefined,
+      description: description.trim(),
       ownerId: team?.ownerId || currentUser.uid,
       members: members,
       color,
@@ -111,9 +111,8 @@ const TeamModal: React.FC<TeamModalProps> = ({ team, onClose, onSave }) => {
                 <button
                   key={c}
                   onClick={() => setColor(c)}
-                  className={`w-8 h-8 rounded-lg transition-all ${
-                    color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-neutral-900' : ''
-                  }`}
+                  className={`w-8 h-8 rounded-lg transition-all ${color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-neutral-900' : ''
+                    }`}
                   style={{ backgroundColor: c }}
                 />
               ))}

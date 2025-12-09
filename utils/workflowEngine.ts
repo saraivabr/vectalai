@@ -1,10 +1,32 @@
 import { Workflow, getWorkflows, updateWorkflow, addMemory, addTask, Memory, Task } from './storage';
+import { db, collection, addDoc } from './firebase-db';
 
 export interface WorkflowContext {
   userId: string;
   triggerData: any;
   triggerType: Workflow['trigger'];
 }
+
+export interface WorkflowExecution {
+  id?: string;
+  workflowId: string;
+  workflowName: string;
+  trigger: string;
+  action: string;
+  success: boolean;
+  errorMessage?: string;
+  executedAt: string;
+  userId: string;
+}
+
+// Adicionar histórico de execução
+const addWorkflowExecution = async (execution: WorkflowExecution) => {
+  try {
+    return await addDoc(collection(db, 'workflowExecutions'), execution);
+  } catch (error) {
+    console.error('Erro ao salvar histórico de workflow:', error);
+  }
+};
 
 export const executeWorkflows = async (context: WorkflowContext): Promise<void> => {
   const workflows = await getWorkflows() as Workflow[];
@@ -13,14 +35,33 @@ export const executeWorkflows = async (context: WorkflowContext): Promise<void> 
   );
 
   for (const workflow of activeWorkflows) {
+    let success = true;
+    let errorMessage: string | undefined;
+
     try {
       await executeWorkflowAction(workflow, context);
+
+      // Atualizar lastExecution no workflow
       await updateWorkflow(workflow.id!, {
         lastExecution: new Date().toISOString()
       });
     } catch (error) {
+      success = false;
+      errorMessage = error instanceof Error ? error.message : String(error);
       console.error(`Workflow ${workflow.id} execution failed:`, error);
     }
+
+    // Salvar histórico de execução
+    await addWorkflowExecution({
+      workflowId: workflow.id!,
+      workflowName: workflow.name,
+      trigger: workflow.trigger,
+      action: workflow.action,
+      success,
+      errorMessage,
+      executedAt: new Date().toISOString(),
+      userId: context.userId,
+    });
   }
 };
 

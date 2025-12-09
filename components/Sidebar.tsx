@@ -6,6 +6,7 @@ import { auth } from '../utils/firebase';
 import { signOut } from 'firebase/auth';
 import SettingsModal from './modals/SettingsModal';
 import StatsModal from './StatsModal';
+import ProjectModal from './modals/ProjectModal';
 
 interface Chat {
   id: string;
@@ -28,7 +29,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showStatsModal, setShowStatsModal] = useState(false);
   const router = useRouter();
-  const { refreshKey } = useRefresh();
+  const { refreshKey, triggerRefresh } = useRefresh();
 
   // User data
   const user = auth.currentUser;
@@ -126,8 +127,12 @@ const Sidebar: React.FC<SidebarProps> = () => {
 
   // Helper to determine active state
   const isActive = (path: string) => {
+    // Special case: /agent is active for both /agent and / (home)
     if (path === '/agent' && (router.pathname === '/agent' || router.pathname === '/')) return true;
-    return router.pathname.startsWith(path);
+
+    // For other paths, use exact match to avoid false positives
+    // (e.g., /projects shouldn't match when on /projects/123)
+    return router.pathname === path;
   };
 
   const menuItems = [
@@ -315,7 +320,10 @@ const Sidebar: React.FC<SidebarProps> = () => {
           {/* Projects List */}
           <div className="mt-1 space-y-0.5 max-h-40 overflow-y-auto custom-scrollbar-thin">
             {/* Inbox always first */}
-            <button className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all">
+            <button
+              onClick={() => router.push('/tasks')}
+              className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all"
+            >
               <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: 'rgb(255, 255, 255)' }}></div>
               <span className="truncate">Caixa de Entrada</span>
             </button>
@@ -323,6 +331,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
             {projects.map((project, index) => (
               <button
                 key={project.id}
+                onClick={() => router.push(`/tasks?project=${project.id}`)}
                 className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-[14px] text-left text-gray-400 hover:bg-white/5 hover:text-white transition-all group"
               >
                 <div
@@ -363,11 +372,15 @@ const Sidebar: React.FC<SidebarProps> = () => {
               <div>
                 <div className="px-2 mb-1 text-xs text-gray-600 italic">Últimos 7 Dias</div>
                 {groupedChats.last7Days.map(chat => (
-                  <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
+                  <button
+                    key={chat.id}
+                    onClick={() => router.push(`/agent?chat=${chat.id}`)}
+                    className="w-full group rounded-md hover:bg-white/5 my-0.5"
+                  >
                     <div className="w-full text-left px-2 py-1 cursor-pointer">
                       <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -376,11 +389,15 @@ const Sidebar: React.FC<SidebarProps> = () => {
               <div>
                 <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Últimos 30 Dias</div>
                 {groupedChats.last30Days.map(chat => (
-                  <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
+                  <button
+                    key={chat.id}
+                    onClick={() => router.push(`/agent?chat=${chat.id}`)}
+                    className="w-full group rounded-md hover:bg-white/5 my-0.5"
+                  >
                     <div className="w-full text-left px-2 py-1 cursor-pointer">
                       <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -389,11 +406,15 @@ const Sidebar: React.FC<SidebarProps> = () => {
               <div>
                 <div className="px-2 mt-2 mb-1 text-xs text-gray-600 italic">Mais de 30 Dias</div>
                 {groupedChats.older.map(chat => (
-                  <div key={chat.id} className="group rounded-md hover:bg-white/5 my-0.5">
+                  <button
+                    key={chat.id}
+                    onClick={() => router.push(`/agent?chat=${chat.id}`)}
+                    className="w-full group rounded-md hover:bg-white/5 my-0.5"
+                  >
                     <div className="w-full text-left px-2 py-1 cursor-pointer">
                       <h4 className="text-xs text-gray-400 truncate group-hover:text-white">{chat.title}</h4>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -463,7 +484,13 @@ const Sidebar: React.FC<SidebarProps> = () => {
               Configurações
             </button>
 
-            <button className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-white/5 transition-colors">
+            <button
+              onClick={() => {
+                setShowProfileMenu(false);
+                alert('Upgrade Plan: Em breve! Atualizações e planos premium estarão disponíveis em breve.');
+              }}
+              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-white/5 transition-colors"
+            >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path>
               </svg>
@@ -503,6 +530,13 @@ const Sidebar: React.FC<SidebarProps> = () => {
 
       {/* Stats Modal */}
       <StatsModal isOpen={showStatsModal} onClose={() => setShowStatsModal(false)} />
+
+      {/* Project Modal */}
+      <ProjectModal
+        isOpen={showNewProjectModal}
+        onClose={() => setShowNewProjectModal(false)}
+        onProjectCreated={() => triggerRefresh()}
+      />
     </div>
   );
 };

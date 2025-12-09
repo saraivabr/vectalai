@@ -39,7 +39,7 @@ const MemoryEditCard: React.FC<MemoryEditCardProps> = ({ onClose, onMemoryUpdate
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop animate-fade-in">
-      <Card variant="glass" className="w-full max-w-2xl p-6 animate-scale-in border border-white/10">
+      <Card className="w-full max-w-2xl p-6 animate-scale-in border border-white/10">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold gradient-text">Editar Item</h2>
           <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all">
@@ -52,21 +52,19 @@ const MemoryEditCard: React.FC<MemoryEditCardProps> = ({ onClose, onMemoryUpdate
           <div className="flex gap-2">
             <button
               onClick={() => setType('note')}
-              className={`flex-1 px-4 py-2 rounded-lg transition-all ${
-                type === 'note'
+              className={`flex-1 px-4 py-2 rounded-lg transition-all ${type === 'note'
                   ? 'bg-purple-500/20 border border-purple-500/50 text-purple-300'
                   : 'bg-[#1F1F23] border border-white/10 text-gray-400 hover:bg-white/5'
-              }`}
+                }`}
             >
               Note
             </button>
             <button
               onClick={() => setType('memory')}
-              className={`flex-1 px-4 py-2 rounded-lg transition-all ${
-                type === 'memory'
+              className={`flex-1 px-4 py-2 rounded-lg transition-all ${type === 'memory'
                   ? 'bg-blue-500/20 border border-blue-500/50 text-blue-300'
                   : 'bg-[#1F1F23] border border-white/10 text-gray-400 hover:bg-white/5'
-              }`}
+                }`}
             >
               Memory
             </button>
@@ -194,31 +192,28 @@ const NotesMemories: React.FC = () => {
       <div className="flex items-center gap-2 mb-6">
         <button
           onClick={() => setFilter('all')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-            filter === 'all'
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === 'all'
               ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
               : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
-          }`}
+            }`}
         >
           All
         </button>
         <button
           onClick={() => setFilter('notes')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-            filter === 'notes'
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === 'notes'
               ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
               : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
-          }`}
+            }`}
         >
           Notes
         </button>
         <button
           onClick={() => setFilter('memories')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-            filter === 'memories'
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === 'memories'
               ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white'
               : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
-          }`}
+            }`}
         >
           Memories
         </button>
@@ -229,21 +224,19 @@ const NotesMemories: React.FC = () => {
         <div className="flex gap-2 mb-2">
           <button
             onClick={() => setNewType('note')}
-            className={`px-3 py-1 rounded-lg text-xs transition-all ${
-              newType === 'note'
+            className={`px-3 py-1 rounded-lg text-xs transition-all ${newType === 'note'
                 ? 'bg-purple-500/20 text-purple-300'
                 : 'bg-white/5 text-gray-400 hover:bg-white/10'
-            }`}
+              }`}
           >
             Note
           </button>
           <button
             onClick={() => setNewType('memory')}
-            className={`px-3 py-1 rounded-lg text-xs transition-all ${
-              newType === 'memory'
+            className={`px-3 py-1 rounded-lg text-xs transition-all ${newType === 'memory'
                 ? 'bg-blue-500/20 text-blue-300'
                 : 'bg-white/5 text-gray-400 hover:bg-white/10'
-            }`}
+              }`}
           >
             Memory
           </button>
@@ -294,11 +287,10 @@ const NotesMemories: React.FC = () => {
                             Saved by AI
                           </span>
                         )}
-                        <span className={`px-2 py-0.5 rounded-md text-xs ${
-                          memory.type === 'note'
+                        <span className={`px-2 py-0.5 rounded-md text-xs ${memory.type === 'note'
                             ? 'bg-purple-500/10 text-purple-400'
                             : 'bg-blue-500/10 text-blue-400'
-                        }`}>
+                          }`}>
                           {memory.type}
                         </span>
                       </div>
@@ -376,11 +368,10 @@ const NotesMemories: React.FC = () => {
                                 Saved by AI
                               </span>
                             )}
-                            <span className={`px-2 py-0.5 rounded-md text-xs ${
-                              memory.type === 'note'
+                            <span className={`px-2 py-0.5 rounded-md text-xs ${memory.type === 'note'
                                 ? 'bg-purple-500/10 text-purple-400'
                                 : 'bg-blue-500/10 text-blue-400'
-                            }`}>
+                              }`}>
                               {memory.type}
                             </span>
                             <span className="text-xs text-gray-600">
@@ -412,7 +403,7 @@ const NotesMemories: React.FC = () => {
       {editingMemory && (
         <MemoryEditCard
           onClose={() => setEditingMemory(null)}
-          onMemoryUpdated={() => {}}
+          onMemoryUpdated={() => { }}
           memory={editingMemory}
           setMemoriesState={setMemoriesState}
         />

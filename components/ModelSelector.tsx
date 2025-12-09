@@ -1,23 +1,28 @@
 import React, { useState, useEffect } from 'react';
+import { MODELS as AVAILABLE_MODELS } from '../utils/models';
 
 interface Model {
   id: string;
   name: string;
+  displayName: string;
+  locked: boolean;
   tier: 'free' | 'pro' | 'ultra';
   provider: string;
   description: string;
 }
 
-const MODELS: Model[] = [
-  { id: 'claude-haiku', name: 'Claude Haiku 4.5', tier: 'free', provider: 'Anthropic', description: 'Modelo rápido e eficiente' },
-  { id: 'gpt-4.1', name: 'GPT 4.1', tier: 'free', provider: 'OpenAI', description: 'Último modelo da OpenAI' },
-  { id: 'claude-sonnet', name: 'Sonnet 4.5', tier: 'pro', provider: 'Anthropic', description: 'Modelo criativo e poderoso' },
-  { id: 'gemini-3', name: 'Gemini 3.0 Pro', tier: 'pro', provider: 'Google', description: 'Modelo de próxima geração' },
-  { id: 'kimi-k2', name: 'Kimi K2 Thinking', tier: 'pro', provider: 'Moonshot AI', description: 'Modelo com raciocínio avançado' },
-  { id: 'claude-opus', name: 'Opus 4.5', tier: 'ultra', provider: 'Anthropic', description: 'O maior modelo da Anthropic' },
-  { id: 'gpt-5', name: 'GPT-5 Pro', tier: 'ultra', provider: 'OpenAI', description: 'Pensa por 5-10 minutos antes de responder' },
-  { id: 'glm-4.6', name: 'GLM 4.6', tier: 'pro', provider: 'Zhipu AI', description: 'Modelo open-source poderoso' },
-];
+// Map available models to selector format
+const MODELS: Model[] = AVAILABLE_MODELS.map(model => ({
+  id: model.id,
+  name: model.name,
+  displayName: model.displayName,
+  locked: model.locked,
+  tier: 'free' as const, // All available models are free for now
+  provider: 'Anthropic',
+  description: model.name.includes('Haiku') ? 'Modelo rápido e eficiente' :
+               model.name.includes('Sonnet') ? 'Modelo criativo e poderoso' :
+               'Modelo premium com máxima capacidade'
+}));
 
 interface ModelSelectorProps {
   isOpen: boolean;
@@ -112,8 +117,13 @@ export default function ModelSelector({ isOpen, onClose, selectedModel, onSelect
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center space-x-2 mb-1">
-                        <h3 className="font-semibold text-white">{model.name}</h3>
-                        {getTierBadge(model.tier)}
+                        <h3 className="font-semibold text-white">{model.displayName}</h3>
+                        {!model.locked && getTierBadge(model.tier)}
+                        {model.locked && (
+                          <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-gray-500/20 text-gray-400 border border-gray-500/30">
+                            BLOQUEADO
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-white/50 mb-2">{model.provider}</p>
                       <p className="text-sm text-white/70">{model.description}</p>
@@ -137,7 +147,7 @@ export default function ModelSelector({ isOpen, onClose, selectedModel, onSelect
           <div className="px-6 py-4 border-t border-white/10 bg-[#0A0A0B]/50">
             <div className="flex items-center justify-between">
               <div className="text-xs text-white/50">
-                Modelos PRO e ULTRA disponíveis em breve
+                {MODELS.filter(m => m.locked).length > 0 ? 'Modelos bloqueados disponíveis em breve' : 'Todos os modelos disponíveis'}
               </div>
               <button
                 onClick={onClose}

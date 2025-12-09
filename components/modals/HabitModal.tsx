@@ -37,9 +37,9 @@ const HabitModal: React.FC<HabitModalProps> = ({ habit, onClose, onSave }) => {
 
     const habitData: Habit = {
       name: name.trim(),
-      description: description.trim() || undefined,
+      description: description.trim(),
       frequency,
-      customDays: frequency === 'custom' ? customDays : undefined,
+      customDays: frequency === 'custom' ? customDays : [],
       targetCount,
       currentStreak: habit?.currentStreak || 0,
       longestStreak: habit?.longestStreak || 0,
@@ -103,11 +103,10 @@ const HabitModal: React.FC<HabitModalProps> = ({ habit, onClose, onSave }) => {
                 <button
                   key={freq}
                   onClick={() => setFrequency(freq)}
-                  className={`flex-1 p-3 rounded-xl border transition-all ${
-                    frequency === freq
+                  className={`flex-1 p-3 rounded-xl border transition-all ${frequency === freq
                       ? 'bg-green-500/20 border-green-500 text-green-400'
                       : 'bg-neutral-950/80 border-neutral-800 text-neutral-400 hover:border-neutral-700'
-                  }`}
+                    }`}
                 >
                   {freq === 'daily' ? 'Diário' : freq === 'weekly' ? 'Semanal' : 'Personalizado'}
                 </button>
@@ -123,11 +122,10 @@ const HabitModal: React.FC<HabitModalProps> = ({ habit, onClose, onSave }) => {
                   <button
                     key={index}
                     onClick={() => toggleDay(index)}
-                    className={`flex-1 p-2 rounded-lg text-sm transition-all ${
-                      customDays.includes(index)
+                    className={`flex-1 p-2 rounded-lg text-sm transition-all ${customDays.includes(index)
                         ? 'bg-green-500/20 border border-green-500 text-green-400'
                         : 'bg-neutral-950/80 border border-neutral-800 text-neutral-500 hover:border-neutral-700'
-                    }`}
+                      }`}
                   >
                     {day}
                   </button>
@@ -157,9 +155,8 @@ const HabitModal: React.FC<HabitModalProps> = ({ habit, onClose, onSave }) => {
                 <button
                   key={c}
                   onClick={() => setColor(c)}
-                  className={`w-8 h-8 rounded-lg transition-all ${
-                    color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-neutral-900' : ''
-                  }`}
+                  className={`w-8 h-8 rounded-lg transition-all ${color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-neutral-900' : ''
+                    }`}
                   style={{ backgroundColor: c }}
                 />
               ))}

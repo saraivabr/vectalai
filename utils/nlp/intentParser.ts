@@ -8,6 +8,7 @@
 // ============================================================================
 
 export type Intent =
+  // Tasks
   | 'create_task'
   | 'update_task'
   | 'delete_task'
@@ -18,6 +19,34 @@ export type Intent =
   | 'set_due_date'
   | 'search_tasks'
   | 'get_suggestions'
+  // Ideas
+  | 'create_idea'
+  | 'update_idea'
+  | 'delete_idea'
+  | 'list_ideas'
+  | 'search_ideas'
+  // Notes
+  | 'create_note'
+  | 'update_note'
+  | 'delete_note'
+  | 'list_notes'
+  | 'pin_note'
+  | 'search_notes'
+  // Projects
+  | 'create_project'
+  | 'update_project'
+  | 'delete_project'
+  | 'list_projects'
+  | 'search_projects'
+  // Teams
+  | 'create_team'
+  | 'update_team'
+  | 'delete_team'
+  | 'list_teams'
+  | 'add_team_member'
+  | 'remove_team_member'
+  | 'assign_task'
+  // Unknown
   | 'unknown';
 
 export type Priority = 'Max' | 'High' | 'Medium' | 'Low';
@@ -29,6 +58,7 @@ export interface ParsedIntent {
 }
 
 export interface ExtractedEntities {
+  // Task entities
   taskName?: string;
   dueDate?: Date;
   priority?: Priority;
@@ -37,6 +67,28 @@ export interface ExtractedEntities {
   searchQuery?: string;
   taskId?: string;
   tags?: string[];
+  // Idea entities
+  ideaContent?: string;
+  ideaId?: string;
+  // Note entities
+  noteContent?: string;
+  noteId?: string;
+  noteType?: 'note' | 'memory';
+  isPinned?: boolean;
+  // Project entities
+  projectId?: string;
+  projectDescription?: string;
+  projectColor?: string;
+  projectContext?: string;
+  // Team entities
+  teamName?: string;
+  teamId?: string;
+  teamDescription?: string;
+  memberEmail?: string;
+  memberId?: string;
+  memberName?: string;
+  memberRole?: 'owner' | 'admin' | 'member';
+  assigneeId?: string;
 }
 
 export interface ParseResult {
@@ -51,15 +103,15 @@ export interface ParseResult {
 // ============================================================================
 
 const INTENT_PATTERNS: Record<Intent, RegExp[]> = {
+  // === TASKS ===
   create_task: [
     /^(criar|adicionar|nova?|registrar|incluir)\s+(tarefa|task)/i,
     /^(preciso|tenho que|devo)\s+/i,
     /^(lembr[ae]r?\s+de|não\s+esquecer)/i,
-    /^anot[ae]r?\s+/i,
   ],
   update_task: [
     /^(alterar|modificar|mudar|editar|atualizar)\s+(tarefa|task)/i,
-    /^(renomear|trocar\s+nome)/i,
+    /^(renomear|trocar\s+nome)\s+(da\s+)?(tarefa|task)/i,
     /^(mover\s+para|transferir\s+para)/i,
   ],
   delete_task: [
@@ -103,6 +155,124 @@ const INTENT_PATTERNS: Record<Intent, RegExp[]> = {
     /^(ajuda|me\s+ajude|não\s+sei)/i,
     /^(próxim[ao]|qual)\s+(tarefa|task)/i,
   ],
+
+  // === IDEAS ===
+  create_idea: [
+    /^(criar|adicionar|nova?|registrar|anotar)\s+(ideia|idéia|insight)/i,
+    /^(tive|tenho)\s+(uma\s+)?(ideia|idéia)/i,
+    /^(salvar|guardar)\s+(essa\s+)?(ideia|idéia)/i,
+    /^ideia:/i,
+    /^(pensei\s+em|e\s+se)/i,
+  ],
+  update_idea: [
+    /^(alterar|modificar|editar|atualizar)\s+(ideia|idéia)/i,
+    /^(mudar|trocar)\s+(a\s+)?(ideia|idéia)/i,
+  ],
+  delete_idea: [
+    /^(deletar|remover|excluir|apagar)\s+(ideia|idéia)/i,
+    /^(descartar|cancelar)\s+(a\s+)?(ideia|idéia)/i,
+  ],
+  list_ideas: [
+    /^(listar|mostrar|exibir|ver)\s+(ideias|idéias|minhas\s+ideias)/i,
+    /^(quais|quantas)\s+(são\s+)?(as\s+)?(ideias|idéias)/i,
+    /^(minhas\s+)?(ideias|idéias)/i,
+  ],
+  search_ideas: [
+    /^(buscar|procurar|encontrar|pesquisar)\s+(ideia|idéia)/i,
+    /^(cadê|onde\s+está)\s+(a\s+)?(ideia|idéia)/i,
+  ],
+
+  // === NOTES ===
+  create_note: [
+    /^(criar|adicionar|nova?|fazer)\s+(nota|anotação|anotacao)/i,
+    /^(anotar|registrar|salvar)\s+(isso|isto)?/i,
+    /^nota:/i,
+    /^(guardar|memorizar)\s+(isso|isto|que)/i,
+  ],
+  update_note: [
+    /^(alterar|modificar|editar|atualizar)\s+(nota|anotação)/i,
+    /^(mudar|corrigir)\s+(a\s+)?(nota|anotação)/i,
+  ],
+  delete_note: [
+    /^(deletar|remover|excluir|apagar)\s+(nota|anotação)/i,
+    /^(descartar)\s+(a\s+)?(nota|anotação)/i,
+  ],
+  list_notes: [
+    /^(listar|mostrar|exibir|ver)\s+(notas|anotações|minhas\s+notas)/i,
+    /^(quais|quantas)\s+(são\s+)?(as\s+)?(notas|anotações)/i,
+    /^(minhas\s+)?(notas|anotações)/i,
+  ],
+  pin_note: [
+    /^(fixar|destacar|priorizar)\s+(nota|anotação)/i,
+    /^(marcar\s+como\s+)?(importante|fixa)\s+(a\s+)?(nota|anotação)/i,
+    /^(desafixar|remover\s+destaque)\s+(da\s+)?(nota|anotação)/i,
+  ],
+  search_notes: [
+    /^(buscar|procurar|encontrar|pesquisar)\s+(nota|anotação)/i,
+    /^(cadê|onde\s+está)\s+(a\s+)?(nota|anotação)/i,
+    /^(qual\s+era)\s+(a\s+)?(nota|anotação)/i,
+  ],
+
+  // === PROJECTS ===
+  create_project: [
+    /^(criar|adicionar|novo?)\s+projeto/i,
+    /^(iniciar|começar)\s+(um\s+)?projeto/i,
+    /^projeto:/i,
+    /^(abrir|montar)\s+(um\s+)?projeto/i,
+  ],
+  update_project: [
+    /^(alterar|modificar|editar|atualizar)\s+projeto/i,
+    /^(mudar|renomear)\s+(o\s+)?projeto/i,
+    /^(adicionar\s+contexto|mudar\s+cor)\s+(do\s+)?projeto/i,
+  ],
+  delete_project: [
+    /^(deletar|remover|excluir|apagar)\s+projeto/i,
+    /^(encerrar|arquivar|fechar)\s+(o\s+)?projeto/i,
+  ],
+  list_projects: [
+    /^(listar|mostrar|exibir|ver)\s+(projetos|meus\s+projetos)/i,
+    /^(quais|quantos)\s+(são\s+)?(os\s+)?projetos/i,
+    /^(meus\s+)?projetos/i,
+  ],
+  search_projects: [
+    /^(buscar|procurar|encontrar|pesquisar)\s+projeto/i,
+    /^(cadê|onde\s+está)\s+(o\s+)?projeto/i,
+  ],
+
+  // === TEAMS ===
+  create_team: [
+    /^(criar|adicionar|nova?)\s+(equipe|time|team)/i,
+    /^(montar|formar)\s+(uma?\s+)?(equipe|time)/i,
+    /^(iniciar)\s+(uma?\s+)?(equipe|time|grupo)/i,
+  ],
+  update_team: [
+    /^(alterar|modificar|editar|atualizar)\s+(equipe|time)/i,
+    /^(mudar|renomear)\s+(a\s+)?(equipe|time)/i,
+  ],
+  delete_team: [
+    /^(deletar|remover|excluir|apagar)\s+(equipe|time)/i,
+    /^(encerrar|desfazer)\s+(a\s+)?(equipe|time)/i,
+  ],
+  list_teams: [
+    /^(listar|mostrar|exibir|ver)\s+(equipes|times|minhas\s+equipes)/i,
+    /^(quais|quantas)\s+(são\s+)?(as\s+)?(equipes|times)/i,
+    /^(minhas?\s+)?(equipes|times)/i,
+  ],
+  add_team_member: [
+    /^(adicionar|incluir|convidar)\s+(membro|pessoa|colega)\s+(na|para|ao?)/i,
+    /^(add|incluir)\s+[\w@.]+\s+(na|para|ao?)\s+(equipe|time)/i,
+    /^(chamar|trazer)\s+.+\s+para\s+(a\s+)?(equipe|time)/i,
+  ],
+  remove_team_member: [
+    /^(remover|excluir|tirar)\s+(membro|pessoa|colega)\s+(da|do)/i,
+    /^(remover)\s+[\w@.]+\s+(da|do)\s+(equipe|time)/i,
+  ],
+  assign_task: [
+    /^(atribuir|assignar|delegar)\s+(tarefa|task)\s+(para|ao?)/i,
+    /^(passar|dar)\s+(a\s+)?(tarefa|task)\s+para/i,
+    /^(pedir\s+para|solicitar\s+que)\s+.+\s+(fazer|executar)/i,
+  ],
+
   unknown: [],
 };
 
@@ -518,4 +688,206 @@ function extractTags(text: string): string[] {
   }
 
   return tags;
+}
+
+// ============================================================================
+// New Entity Extraction Functions
+// ============================================================================
+
+/**
+ * Extract idea content from text
+ */
+export function extractIdeaContent(text: string): string | undefined {
+  let cleanText = text.trim();
+
+  const ideaKeywords = [
+    /^(criar|adicionar|nova?|registrar|anotar)\s+(ideia|idéia|insight)[:\s]*/i,
+    /^(tive|tenho)\s+(uma\s+)?(ideia|idéia)[:\s]*/i,
+    /^(salvar|guardar)\s+(essa\s+)?(ideia|idéia)[:\s]*/i,
+    /^ideia:\s*/i,
+    /^(pensei\s+em|e\s+se)[:\s]*/i,
+  ];
+
+  for (const pattern of ideaKeywords) {
+    cleanText = cleanText.replace(pattern, '');
+  }
+
+  return cleanText.trim() || undefined;
+}
+
+/**
+ * Extract note content from text
+ */
+export function extractNoteContent(text: string): string | undefined {
+  let cleanText = text.trim();
+
+  const noteKeywords = [
+    /^(criar|adicionar|nova?|fazer)\s+(nota|anotação|anotacao)[:\s]*/i,
+    /^(anotar|registrar|salvar)\s+(isso|isto)?[:\s]*/i,
+    /^nota:\s*/i,
+    /^(guardar|memorizar)\s+(isso|isto|que)[:\s]*/i,
+  ];
+
+  for (const pattern of noteKeywords) {
+    cleanText = cleanText.replace(pattern, '');
+  }
+
+  return cleanText.trim() || undefined;
+}
+
+/**
+ * Detect if note content should be classified as memory
+ * (factual info like passwords, addresses, numbers)
+ */
+export function detectNoteType(content: string): 'note' | 'memory' {
+  const memoryPatterns = [
+    /\b(senha|password|pin|código|code)\b/i,
+    /\b(endereço|address|cep)\b/i,
+    /\b(telefone|phone|celular|whatsapp)\b/i,
+    /\b(email|e-mail|login|usuário|user)\b/i,
+    /\b(cpf|cnpj|rg|documento)\b/i,
+    /\b(conta|banco|agência|pix)\b/i,
+    /\b(wifi|wi-fi|rede)\b/i,
+    /\b\d{3,}\b/, // Numbers with 3+ digits
+  ];
+
+  for (const pattern of memoryPatterns) {
+    if (pattern.test(content)) {
+      return 'memory';
+    }
+  }
+
+  return 'note';
+}
+
+/**
+ * Extract team name from text
+ */
+export function extractTeamName(text: string): string | undefined {
+  const teamNameMatch = text.match(
+    /(?:equipe|time|team)\s+(?:de\s+)?([A-Za-zÀ-ÿ\s]+?)(?:\s+com|\s+para|$)/i
+  );
+  if (teamNameMatch) {
+    return teamNameMatch[1].trim();
+  }
+  return undefined;
+}
+
+/**
+ * Extract member email from text
+ */
+export function extractMemberEmail(text: string): string | undefined {
+  const emailMatch = text.match(/[\w.-]+@[\w.-]+\.\w+/);
+  return emailMatch ? emailMatch[0] : undefined;
+}
+
+/**
+ * Extract member name from text
+ */
+export function extractMemberName(text: string): string | undefined {
+  const nameMatch = text.match(
+    /(?:adicionar|incluir|convidar|chamar|trazer)\s+([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)\s+(?:na|para|ao?)/i
+  );
+  if (nameMatch && !nameMatch[1].match(/@/)) {
+    return nameMatch[1].trim();
+  }
+  return undefined;
+}
+
+/**
+ * Extract project description from text
+ */
+export function extractProjectDescription(text: string): string | undefined {
+  const descMatch = text.match(/(?:para|:)\s+(.+?)(?:com\s+cor|$)/i);
+  return descMatch ? descMatch[1].trim() : undefined;
+}
+
+/**
+ * Extract project color from text
+ */
+export function extractProjectColor(text: string): string | undefined {
+  const colors: Record<string, string> = {
+    'vermelho': '#EF4444',
+    'azul': '#3B82F6',
+    'verde': '#22C55E',
+    'amarelo': '#EAB308',
+    'roxo': '#A855F7',
+    'rosa': '#EC4899',
+    'laranja': '#F97316',
+    'cinza': '#6B7280',
+  };
+
+  for (const [colorName, colorHex] of Object.entries(colors)) {
+    if (text.toLowerCase().includes(colorName)) {
+      return colorHex;
+    }
+  }
+
+  // Direct hex match
+  const hexMatch = text.match(/#[0-9A-Fa-f]{6}/);
+  return hexMatch ? hexMatch[0] : undefined;
+}
+
+/**
+ * Enhanced entity extraction with support for all entity types
+ */
+export function extractAllEntities(text: string, intent: Intent): ExtractedEntities {
+  const entities: ExtractedEntities = {};
+
+  // Task entities (existing)
+  if (intent.startsWith('create_task') || intent.startsWith('update_task') ||
+      intent.startsWith('delete_task') || intent === 'list_tasks' ||
+      intent === 'search_tasks' || intent === 'mark_complete' ||
+      intent === 'set_priority' || intent === 'set_due_date' ||
+      intent === 'assign_task') {
+    entities.taskName = extractTaskName(text, intent);
+    entities.dueDate = parseDate(text) || undefined;
+    entities.priority = parsePriority(text) || undefined;
+    entities.time = parseTime(text) || undefined;
+    entities.projectName = extractProjectName(text);
+    entities.tags = extractTags(text);
+  }
+
+  // Idea entities
+  if (intent.startsWith('create_idea') || intent.startsWith('update_idea') ||
+      intent.startsWith('delete_idea') || intent === 'list_ideas' ||
+      intent === 'search_ideas') {
+    entities.ideaContent = extractIdeaContent(text);
+  }
+
+  // Note entities
+  if (intent.startsWith('create_note') || intent.startsWith('update_note') ||
+      intent.startsWith('delete_note') || intent === 'list_notes' ||
+      intent === 'pin_note' || intent === 'search_notes') {
+    entities.noteContent = extractNoteContent(text);
+    if (entities.noteContent) {
+      entities.noteType = detectNoteType(entities.noteContent);
+    }
+    entities.projectName = extractProjectName(text);
+  }
+
+  // Project entities
+  if (intent.startsWith('create_project') || intent.startsWith('update_project') ||
+      intent.startsWith('delete_project') || intent === 'list_projects' ||
+      intent === 'search_projects') {
+    entities.projectName = extractProjectName(text);
+    entities.projectDescription = extractProjectDescription(text);
+    entities.projectColor = extractProjectColor(text);
+  }
+
+  // Team entities
+  if (intent.startsWith('create_team') || intent.startsWith('update_team') ||
+      intent.startsWith('delete_team') || intent === 'list_teams' ||
+      intent === 'add_team_member' || intent === 'remove_team_member') {
+    entities.teamName = extractTeamName(text);
+    entities.memberEmail = extractMemberEmail(text);
+    entities.memberName = extractMemberName(text);
+  }
+
+  // Search query for all search intents
+  if (intent.includes('search')) {
+    entities.searchQuery = text.replace(/^(buscar|procurar|encontrar|pesquisar)\s+\w+[:\s]*/i, '').trim() || undefined;
+  }
+
+  return entities;
 }

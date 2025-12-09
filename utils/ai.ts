@@ -1,7 +1,23 @@
+import {
+  resilientFetch,
+  getCircuitBreakerStatus,
+  getRateLimiterStatus,
+  resetCircuitBreaker,
+  resetRateLimiter,
+} from './ai/apiResilience';
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
 }
+
+// Re-exportar funções de monitoramento e controle
+export {
+  getCircuitBreakerStatus,
+  getRateLimiterStatus,
+  resetCircuitBreaker,
+  resetRateLimiter,
+};
 
 export const sendChatMessage = async (
   message: string,
@@ -13,7 +29,8 @@ export const sendChatMessage = async (
     ideas?: any[];
     userContext?: any;
   },
-  modelId?: string
+  modelId?: string,
+  timeout?: number // Timeout configurável em ms (padrão: 30000)
 ): Promise<string> => {
   try {
     const requestBody: any = {
@@ -71,16 +88,24 @@ export const sendChatMessage = async (
       }
     }
 
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    // Usar resilientFetch com retry, timeout, rate limiting e circuit breaker
+    const response = await resilientFetch(
+      '/api/chat',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
       },
-      body: JSON.stringify(requestBody),
-    });
+      timeout // Timeout customizável
+    );
 
     if (!response.ok) {
-      throw new Error('Failed to get response from chat API');
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.error || `Failed to get response from chat API (${response.status})`
+      );
     }
 
     const data = await response.json();
@@ -91,25 +116,39 @@ export const sendChatMessage = async (
   }
 };
 
-export const sendAgentMessage = async (message: string, context: string, mode: 'chat' | 'agent', modelId?: string): Promise<string> => {
+export const sendAgentMessage = async (
+  message: string,
+  context: string,
+  mode: 'chat' | 'agent',
+  modelId?: string,
+  timeout?: number // Timeout configurável em ms (padrão: 30000)
+): Promise<string> => {
   try {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    // Usar resilientFetch com retry, timeout, rate limiting e circuit breaker
+    const response = await resilientFetch(
+      '/api/chat',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [{
+            role: 'user',
+            content: `Context: ${context}\n\nUser: ${message}`
+          }],
+          mode: mode,
+          ...(modelId && { model: modelId })
+        }),
       },
-      body: JSON.stringify({
-        messages: [{
-          role: 'user',
-          content: `Context: ${context}\n\nUser: ${message}`
-        }],
-        mode: mode,
-        ...(modelId && { model: modelId })
-      }),
-    });
+      timeout // Timeout customizável
+    );
 
     if (!response.ok) {
-      throw new Error('Failed to get response from chat API');
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.error || `Failed to get response from chat API (${response.status})`
+      );
     }
 
     const data = await response.json();

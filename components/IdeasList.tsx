@@ -32,7 +32,7 @@ const IdeaEditCard: React.FC<IdeaEditCardProps> = ({ onClose, onIdeaUpdated, ide
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop animate-fade-in">
-      <Card variant="glass" className="w-full max-w-lg p-6 animate-scale-in border border-white/10">
+      <Card className="w-full max-w-lg p-6 animate-scale-in border border-white/10">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold gradient-text">Editar Ideia</h2>
           <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all">

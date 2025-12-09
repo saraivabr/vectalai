@@ -1,8 +1,42 @@
 import { Task } from '../storage';
 
+// Tipos de sugestões expandidos
+export type SuggestionType =
+  | 'task'
+  | 'overdue'
+  | 'productivity'
+  | 'priority'
+  | 'schedule'
+  | 'workload'
+  | 'break_reminder'
+  | 'task_decomposition'
+  | 'deadline_warning'
+  | 'workload_balance'
+  | 'achievement';
+
+export interface ProactiveSuggestion {
+  id: string;
+  type: SuggestionType;
+  title: string;
+  message: string;
+  priority: 'low' | 'medium' | 'high';
+  actionable: boolean;
+  action?: {
+    type: string;
+    payload: any;
+  };
+  expiresAt?: Date;
+  createdAt: Date;
+  urgencyScore?: number;
+  relevanceScore?: number;
+  preferenceScore?: number;
+  combinedScore?: number;
+}
+
+// Interface legada mantida para compatibilidade
 export interface Suggestion {
   id: string;
-  type: 'task' | 'overdue' | 'productivity' | 'priority' | 'schedule' | 'workload';
+  type: SuggestionType;
   title: string;
   description: string;
   priority: 'high' | 'medium' | 'low';
@@ -19,6 +53,8 @@ export interface UserContext {
   };
   focusMode?: boolean;
   energyLevel?: 'high' | 'medium' | 'low';
+  lastBreakTime?: Date;
+  sessionStartTime?: Date;
 }
 
 export interface CompletionHistory {
@@ -28,16 +64,286 @@ export interface CompletionHistory {
   completedTaskIds: string[];
 }
 
+export interface UserBehaviorProfile {
+  completionRate: number;
+  averageTasksPerDay: number;
+  mostProductiveHours: number[];
+  preferredWorkDays: number[];
+  taskDecompositionPreference: boolean;
+  breakFrequency: number; // minutos entre pausas
+}
+
 interface TaskScore {
   taskId: string;
   score: number;
   reasons: string[];
 }
 
+interface DismissedSuggestion {
+  suggestionId: string;
+  dismissedAt: Date;
+  type: SuggestionType;
+}
+
 export class SuggestionEngine {
   private readonly OVERDUE_CHECK_HOURS = 24;
   private readonly MAX_SUGGESTIONS = 5;
   private readonly PRODUCTIVITY_HISTORY_DAYS = 7;
+  private readonly BREAK_REMINDER_INTERVAL = 90; // minutos
+  private readonly LARGE_TASK_THRESHOLD = 100; // caracteres na descrição
+  private readonly DEADLINE_WARNING_DAYS = 3;
+  private readonly SUGGESTION_DEDUP_HOURS = 4;
+
+  private dismissedSuggestions: DismissedSuggestion[] = [];
+  private lastSuggestionTimes: Map<string, Date> = new Map();
+
+  /**
+   * Registra uma sugestão como descartada pelo usuário
+   */
+  dismissSuggestion(suggestionId: string, type: SuggestionType): void {
+    this.dismissedSuggestions.push({
+      suggestionId,
+      dismissedAt: new Date(),
+      type
+    });
+
+    // Limpa sugestões descartadas há mais de 7 dias
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    this.dismissedSuggestions = this.dismissedSuggestions.filter(
+      d => d.dismissedAt > sevenDaysAgo
+    );
+  }
+
+  /**
+   * Verifica se uma sugestão foi descartada recentemente
+   */
+  private wasRecentlyDismissed(suggestionId: string, type: SuggestionType): boolean {
+    const fourHoursAgo = new Date();
+    fourHoursAgo.setHours(fourHoursAgo.getHours() - this.SUGGESTION_DEDUP_HOURS);
+
+    return this.dismissedSuggestions.some(
+      d => d.suggestionId === suggestionId && d.type === type && d.dismissedAt > fourHoursAgo
+    );
+  }
+
+  /**
+   * Verifica se uma sugestão similar foi mostrada recentemente
+   */
+  private wasRecentlyShown(suggestionKey: string): boolean {
+    const lastTime = this.lastSuggestionTimes.get(suggestionKey);
+    if (!lastTime) return false;
+
+    const fourHoursAgo = new Date();
+    fourHoursAgo.setHours(fourHoursAgo.getHours() - this.SUGGESTION_DEDUP_HOURS);
+
+    return lastTime > fourHoursAgo;
+  }
+
+  /**
+   * Registra que uma sugestão foi mostrada
+   */
+  private markSuggestionShown(suggestionKey: string): void {
+    this.lastSuggestionTimes.set(suggestionKey, new Date());
+
+    // Limpa registros antigos (mais de 24h)
+    const twentyFourHoursAgo = new Date();
+    twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
+
+    for (const [key, time] of this.lastSuggestionTimes.entries()) {
+      if (time < twentyFourHoursAgo) {
+        this.lastSuggestionTimes.delete(key);
+      }
+    }
+  }
+
+  /**
+   * Calcula pontuação de urgência (0-100)
+   */
+  private calculateUrgencyScore(suggestion: ProactiveSuggestion, task?: Task): number {
+    let score = 0;
+
+    // Base no tipo
+    const urgencyByType: Record<SuggestionType, number> = {
+      overdue: 100,
+      deadline_warning: 80,
+      break_reminder: 70,
+      workload_balance: 60,
+      task_decomposition: 50,
+      priority: 50,
+      task: 40,
+      schedule: 40,
+      achievement: 30,
+      productivity: 20,
+      workload: 20
+    };
+
+    score = urgencyByType[suggestion.type] || 30;
+
+    // Ajusta por prazo da tarefa
+    if (task?.dueDate) {
+      const dueDate = new Date(task.dueDate);
+      const now = new Date();
+      const hoursUntilDue = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60);
+
+      if (hoursUntilDue < 0) {
+        score = Math.min(100, score + 30);
+      } else if (hoursUntilDue < 24) {
+        score = Math.min(100, score + 20);
+      } else if (hoursUntilDue < 72) {
+        score = Math.min(100, score + 10);
+      }
+    }
+
+    return Math.min(100, Math.max(0, score));
+  }
+
+  /**
+   * Calcula pontuação de relevância (0-100)
+   */
+  private calculateRelevanceScore(
+    suggestion: ProactiveSuggestion,
+    context: UserContext,
+    task?: Task
+  ): number {
+    let score = 50; // Base
+
+    const currentHour = context.currentTime.getHours();
+
+    // Relevância por horário
+    if (context.workingHours) {
+      if (currentHour >= context.workingHours.start && currentHour < context.workingHours.end) {
+        score += 20; // Dentro do horário de trabalho
+      } else {
+        score -= 10; // Fora do horário
+      }
+    }
+
+    // Relevância por tipo no contexto do período do dia
+    if (currentHour >= 6 && currentHour < 12 && suggestion.type === 'task') {
+      score += 15; // Manhã é bom para tarefas
+    } else if (currentHour >= 12 && currentHour < 14 && suggestion.type === 'break_reminder') {
+      score += 20; // Hora do almoço
+    } else if (currentHour >= 18 && currentHour < 22 && suggestion.type === 'achievement') {
+      score += 15; // Noite é bom para reflexão
+    }
+
+    // Relevância por importância da tarefa
+    if (task?.importance === 'Max' || task?.importance === 'High') {
+      score += 15;
+    } else if (task?.importance === 'Low' || task?.importance === 'Min') {
+      score -= 10;
+    }
+
+    // Relevância por foco do dia
+    if (task?.isFocusOfDay) {
+      score += 20;
+    }
+
+    // Relevância por nível de energia
+    if (context.energyLevel === 'high' && suggestion.type === 'task') {
+      score += 10;
+    } else if (context.energyLevel === 'low' && suggestion.type === 'break_reminder') {
+      score += 15;
+    }
+
+    return Math.min(100, Math.max(0, score));
+  }
+
+  /**
+   * Calcula pontuação de preferência do usuário (0-100)
+   */
+  private calculatePreferenceScore(
+    suggestion: ProactiveSuggestion,
+    behaviorProfile?: UserBehaviorProfile
+  ): number {
+    if (!behaviorProfile) return 50; // Neutro sem perfil
+
+    let score = 50;
+
+    // Preferência por decomposição de tarefas
+    if (suggestion.type === 'task_decomposition') {
+      score += behaviorProfile.taskDecompositionPreference ? 20 : -10;
+    }
+
+    // Preferência por pausas
+    if (suggestion.type === 'break_reminder') {
+      // Se o usuário tende a fazer pausas regulares, valoriza
+      if (behaviorProfile.breakFrequency > 0) {
+        score += 15;
+      }
+    }
+
+    // Taxa de conclusão influencia sugestões de produtividade
+    if (suggestion.type === 'productivity') {
+      if (behaviorProfile.completionRate > 0.7) {
+        score += 10; // Usuário produtivo valoriza dicas
+      } else {
+        score += 20; // Usuário com dificuldades precisa mais de dicas
+      }
+    }
+
+    // Usuários com alta taxa de conclusão valorizam achievements
+    if (suggestion.type === 'achievement' && behaviorProfile.completionRate > 0.8) {
+      score += 15;
+    }
+
+    return Math.min(100, Math.max(0, score));
+  }
+
+  /**
+   * Calcula pontuação combinada ponderada
+   */
+  private calculateCombinedScore(
+    urgency: number,
+    relevance: number,
+    preference: number
+  ): number {
+    // Pesos: urgência 40%, relevância 35%, preferência 25%
+    return urgency * 0.4 + relevance * 0.35 + preference * 0.25;
+  }
+
+  /**
+   * Analiza o perfil comportamental do usuário
+   */
+  private analyzeBehaviorProfile(
+    tasks: Task[],
+    completionHistory: CompletionHistory[]
+  ): UserBehaviorProfile {
+    const completedTasks = tasks.filter(t => t.completed);
+    const totalTasks = tasks.length;
+
+    // Taxa de conclusão
+    const completionRate = totalTasks > 0 ? completedTasks.length / totalTasks : 0;
+
+    // Média de tarefas por dia
+    const averageTasksPerDay =
+      completionHistory.length > 0
+        ? completionHistory.reduce((acc, h) => acc + h.totalCount, 0) / completionHistory.length
+        : 0;
+
+    // Horas mais produtivas (mock - seria calculado de histórico real)
+    const mostProductiveHours = [9, 10, 11, 14, 15];
+
+    // Dias preferidos (mock)
+    const preferredWorkDays = [1, 2, 3, 4, 5]; // Segunda a sexta
+
+    // Preferência por decomposição (se usa muitos checklists)
+    const tasksWithChecklist = tasks.filter(t => t.checklist && t.checklist.length > 0);
+    const taskDecompositionPreference = tasksWithChecklist.length / totalTasks > 0.3;
+
+    // Frequência de pausas (mock - seria calculado de dados reais)
+    const breakFrequency = 120; // 2 horas
+
+    return {
+      completionRate,
+      averageTasksPerDay,
+      mostProductiveHours,
+      preferredWorkDays,
+      taskDecompositionPreference,
+      breakFrequency
+    };
+  }
 
   /**
    * Calcula pontuação de prioridade para uma tarefa
@@ -112,20 +418,306 @@ export class SuggestionEngine {
   }
 
   /**
+   * Sugere pausas após longas sessões de trabalho
+   */
+  getBreakReminders(context: UserContext): ProactiveSuggestion[] {
+    const suggestions: ProactiveSuggestion[] = [];
+    const now = context.currentTime;
+
+    // Verifica se há informação de última pausa
+    if (context.lastBreakTime && context.sessionStartTime) {
+      const minutesSinceBreak = (now.getTime() - context.lastBreakTime.getTime()) / (1000 * 60);
+      const sessionDuration = (now.getTime() - context.sessionStartTime.getTime()) / (1000 * 60);
+
+      // Pausa recomendada após 90 minutos
+      if (minutesSinceBreak >= this.BREAK_REMINDER_INTERVAL && sessionDuration >= 90) {
+        const suggestionKey = `break-reminder-${now.getHours()}`;
+
+        if (!this.wasRecentlyShown(suggestionKey)) {
+          const suggestion: ProactiveSuggestion = {
+            id: `break-${now.getTime()}`,
+            type: 'break_reminder',
+            title: '☕ Hora de fazer uma pausa',
+            message: `Você está trabalhando há ${Math.round(minutesSinceBreak)} minutos. Uma pausa de 5-10 minutos vai renovar sua energia.`,
+            priority: 'medium',
+            actionable: true,
+            action: {
+              type: 'start_break',
+              payload: { duration: 10 }
+            },
+            expiresAt: new Date(now.getTime() + 30 * 60 * 1000), // Expira em 30min
+            createdAt: now
+          };
+
+          this.markSuggestionShown(suggestionKey);
+          suggestions.push(suggestion);
+        }
+      }
+    }
+
+    return suggestions;
+  }
+
+  /**
+   * Sugere decomposição de tarefas grandes
+   */
+  getTaskDecompositionSuggestions(tasks: Task[]): ProactiveSuggestion[] {
+    const suggestions: ProactiveSuggestion[] = [];
+    const incompleteTasks = tasks.filter(t => !t.completed);
+
+    // Identifica tarefas grandes sem checklist
+    const largeTasks = incompleteTasks.filter(task => {
+      const hasLongDescription =
+        task.description && task.description.length > this.LARGE_TASK_THRESHOLD;
+      const hasNoChecklist = !task.checklist || task.checklist.length === 0;
+      return hasLongDescription && hasNoChecklist;
+    });
+
+    largeTasks.slice(0, 2).forEach(task => {
+      const suggestionKey = `decompose-${task.id}`;
+
+      if (!this.wasRecentlyShown(suggestionKey) && !this.wasRecentlyDismissed(task.id, 'task_decomposition')) {
+        const suggestion: ProactiveSuggestion = {
+          id: `decompose-${task.id}`,
+          type: 'task_decomposition',
+          title: '🔨 Divida esta tarefa',
+          message: `"${task.title}" parece complexa. Que tal dividi-la em subtarefas menores com um checklist?`,
+          priority: 'medium',
+          actionable: true,
+          action: {
+            type: 'add_checklist',
+            payload: { taskId: task.id }
+          },
+          createdAt: new Date()
+        };
+
+        this.markSuggestionShown(suggestionKey);
+        suggestions.push(suggestion);
+      }
+    });
+
+    return suggestions;
+  }
+
+  /**
+   * Alerta sobre prazos se aproximando
+   */
+  getDeadlineWarnings(tasks: Task[]): ProactiveSuggestion[] {
+    const suggestions: ProactiveSuggestion[] = [];
+    const now = new Date();
+    const incompleteTasks = tasks.filter(t => !t.completed);
+
+    // Tarefas que vencem nos próximos 3 dias
+    const upcomingDeadlines = incompleteTasks.filter(task => {
+      if (!task.dueDate) return false;
+      const dueDate = new Date(task.dueDate);
+      const daysUntilDue = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+      return daysUntilDue > 0 && daysUntilDue <= this.DEADLINE_WARNING_DAYS;
+    });
+
+    upcomingDeadlines
+      .sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())
+      .slice(0, 3)
+      .forEach(task => {
+        const dueDate = new Date(task.dueDate!);
+        const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        const suggestionKey = `deadline-${task.id}-${daysUntilDue}`;
+
+        if (!this.wasRecentlyShown(suggestionKey) && !this.wasRecentlyDismissed(task.id, 'deadline_warning')) {
+          const suggestion: ProactiveSuggestion = {
+            id: `deadline-${task.id}`,
+            type: 'deadline_warning',
+            title: `⏰ Prazo se aproximando`,
+            message: `"${task.title}" vence em ${daysUntilDue} dia${daysUntilDue !== 1 ? 's' : ''}. Programe-se para não perder o prazo!`,
+            priority: daysUntilDue <= 1 ? 'high' : 'medium',
+            actionable: true,
+            action: {
+              type: 'view_task',
+              payload: { taskId: task.id }
+            },
+            expiresAt: dueDate,
+            createdAt: now
+          };
+
+          this.markSuggestionShown(suggestionKey);
+          suggestions.push(suggestion);
+        }
+      });
+
+    return suggestions;
+  }
+
+  /**
+   * Sugere redistribuição de carga de trabalho
+   */
+  getWorkloadBalanceSuggestions(tasks: Task[], context: UserContext): ProactiveSuggestion[] {
+    const suggestions: ProactiveSuggestion[] = [];
+    const now = context.currentTime;
+    const incompleteTasks = tasks.filter(t => !t.completed);
+
+    // Analiza distribuição por dia da semana
+    const next7Days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(now);
+      date.setDate(date.getDate() + i);
+      return date.toDateString();
+    });
+
+    const tasksByDay = new Map<string, Task[]>();
+    next7Days.forEach(day => tasksByDay.set(day, []));
+
+    incompleteTasks.forEach(task => {
+      if (!task.dueDate) return;
+      const dueDate = new Date(task.dueDate);
+      const dayKey = dueDate.toDateString();
+      if (tasksByDay.has(dayKey)) {
+        tasksByDay.get(dayKey)!.push(task);
+      }
+    });
+
+    // Identifica dias sobrecarregados
+    const overloadedDays = Array.from(tasksByDay.entries())
+      .filter(([_, tasks]) => tasks.length > 8)
+      .sort((a, b) => b[1].length - a[1].length);
+
+    if (overloadedDays.length > 0) {
+      const [dayKey, tasks] = overloadedDays[0];
+      const date = new Date(dayKey);
+      const dayName = date.toLocaleDateString('pt-BR', { weekday: 'long' });
+      const suggestionKey = `workload-balance-${dayKey}`;
+
+      if (!this.wasRecentlyShown(suggestionKey)) {
+        const suggestion: ProactiveSuggestion = {
+          id: `balance-${dayKey}`,
+          type: 'workload_balance',
+          title: '⚖️ Redistribuir tarefas',
+          message: `${dayName} tem ${tasks.length} tarefas. Considere mover algumas para outros dias menos ocupados.`,
+          priority: 'high',
+          actionable: true,
+          action: {
+            type: 'rebalance_tasks',
+            payload: { date: dayKey, taskCount: tasks.length }
+          },
+          createdAt: now
+        };
+
+        this.markSuggestionShown(suggestionKey);
+        suggestions.push(suggestion);
+      }
+    }
+
+    return suggestions;
+  }
+
+  /**
+   * Celebra marcos de produtividade
+   */
+  getAchievementSuggestions(
+    tasks: Task[],
+    completionHistory: CompletionHistory[]
+  ): ProactiveSuggestion[] {
+    const suggestions: ProactiveSuggestion[] = [];
+    const now = new Date();
+
+    if (completionHistory.length === 0) return suggestions;
+
+    const today = now.toISOString().split('T')[0];
+    const todayHistory = completionHistory.find(h => h.date === today);
+
+    if (!todayHistory) return suggestions;
+
+    // Marco: 5 tarefas completadas hoje
+    if (todayHistory.completedCount === 5) {
+      const suggestionKey = 'achievement-5-tasks';
+      if (!this.wasRecentlyShown(suggestionKey)) {
+        suggestions.push({
+          id: 'achievement-5',
+          type: 'achievement',
+          title: '🎉 5 tarefas completadas!',
+          message: 'Parabéns! Você já completou 5 tarefas hoje. Continue assim!',
+          priority: 'low',
+          actionable: false,
+          createdAt: now
+        });
+        this.markSuggestionShown(suggestionKey);
+      }
+    }
+
+    // Marco: 10 tarefas completadas hoje
+    if (todayHistory.completedCount === 10) {
+      const suggestionKey = 'achievement-10-tasks';
+      if (!this.wasRecentlyShown(suggestionKey)) {
+        suggestions.push({
+          id: 'achievement-10',
+          type: 'achievement',
+          title: '🏆 10 tarefas completadas!',
+          message: 'Impressionante! 10 tarefas completadas em um dia. Você é uma máquina de produtividade!',
+          priority: 'low',
+          actionable: false,
+          createdAt: now
+        });
+        this.markSuggestionShown(suggestionKey);
+      }
+    }
+
+    // Marco: Sequência de 7 dias completando tarefas
+    if (completionHistory.length >= 7) {
+      const last7Days = completionHistory.slice(-7);
+      const allDaysHaveCompletions = last7Days.every(h => h.completedCount > 0);
+
+      if (allDaysHaveCompletions) {
+        const suggestionKey = 'achievement-7-day-streak';
+        if (!this.wasRecentlyShown(suggestionKey)) {
+          suggestions.push({
+            id: 'achievement-streak',
+            type: 'achievement',
+            title: '🔥 Sequência de 7 dias!',
+            message: 'Você completou tarefas todos os dias da semana! Mantenha o ritmo!',
+            priority: 'low',
+            actionable: false,
+            createdAt: now
+          });
+          this.markSuggestionShown(suggestionKey);
+        }
+      }
+    }
+
+    // Marco: 100% de conclusão do dia
+    if (todayHistory.totalCount > 0 && todayHistory.completedCount === todayHistory.totalCount) {
+      const suggestionKey = 'achievement-perfect-day';
+      if (!this.wasRecentlyShown(suggestionKey)) {
+        suggestions.push({
+          id: 'achievement-perfect',
+          type: 'achievement',
+          title: '💯 Dia perfeito!',
+          message: 'Todas as tarefas do dia foram completadas! Você merece um descanso.',
+          priority: 'low',
+          actionable: false,
+          createdAt: now
+        });
+        this.markSuggestionShown(suggestionKey);
+      }
+    }
+
+    return suggestions;
+  }
+
+  /**
    * Sugere tarefas para trabalhar com base no contexto do usuário
    */
   getTaskSuggestions(tasks: Task[], context: UserContext): Suggestion[] {
     const incompleteTasks = tasks.filter(task => !task.completed);
 
     if (incompleteTasks.length === 0) {
-      return [{
-        id: 'no-tasks',
-        type: 'productivity',
-        title: 'Parabéns! Todas as tarefas concluídas',
-        description: 'Você está em dia com suas tarefas. Que tal adicionar novos objetivos?',
-        priority: 'low',
-        actionable: false
-      }];
+      return [
+        {
+          id: 'no-tasks',
+          type: 'productivity',
+          title: 'Parabéns! Todas as tarefas concluídas',
+          description: 'Você está em dia com suas tarefas. Que tal adicionar novos objetivos?',
+          priority: 'low',
+          actionable: false
+        }
+      ];
     }
 
     // Calcula pontuação para cada tarefa
@@ -143,8 +735,8 @@ export class SuggestionEngine {
     // Sugestões baseadas no período do dia
     if (currentHour >= 6 && currentHour < 12) {
       // Manhã - tarefas de alta energia
-      const highPriorityTasks = scoredTasks.filter(st =>
-        st.task.importance === 'High' || st.task.importance === 'Max' || st.task.isFocusOfDay
+      const highPriorityTasks = scoredTasks.filter(
+        st => st.task.importance === 'High' || st.task.importance === 'Max' || st.task.isFocusOfDay
       );
 
       if (highPriorityTasks.length > 0) {
@@ -162,8 +754,8 @@ export class SuggestionEngine {
       }
     } else if (currentHour >= 12 && currentHour < 18) {
       // Tarde - manter produtividade
-      const midPriorityTasks = scoredTasks.filter(st =>
-        st.task.importance !== 'Low' && st.task.importance !== 'Min'
+      const midPriorityTasks = scoredTasks.filter(
+        st => st.task.importance !== 'Low' && st.task.importance !== 'Min'
       );
 
       if (midPriorityTasks.length > 0) {
@@ -287,9 +879,9 @@ export class SuggestionEngine {
     // Análise de histórico
     if (completionHistory.length >= this.PRODUCTIVITY_HISTORY_DAYS) {
       const recentHistory = completionHistory.slice(-this.PRODUCTIVITY_HISTORY_DAYS);
-      const avgCompletionRate = recentHistory.reduce((acc, h) =>
-        acc + (h.totalCount > 0 ? h.completedCount / h.totalCount : 0), 0
-      ) / recentHistory.length;
+      const avgCompletionRate =
+        recentHistory.reduce((acc, h) => acc + (h.totalCount > 0 ? h.completedCount / h.totalCount : 0), 0) /
+        recentHistory.length;
 
       // Taxa de conclusão baixa
       if (avgCompletionRate < 0.3) {
@@ -423,8 +1015,8 @@ export class SuggestionEngine {
     });
 
     // Tarefas de alta prioridade sem prazo
-    const highPriorityNoDueDate = incompleteTasks.filter(task =>
-      task.importance === 'High' || task.importance === 'Max' && !task.dueDate
+    const highPriorityNoDueDate = incompleteTasks.filter(
+      task => (task.importance === 'High' || task.importance === 'Max') && !task.dueDate
     );
 
     if (highPriorityNoDueDate.length > 0) {
@@ -441,7 +1033,7 @@ export class SuggestionEngine {
 
     // Tarefas antigas de baixa prioridade
     const oldLowPriority = incompleteTasks.filter(task => {
-      if (task.importance !== 'Low' && task.importance !== 'Min' || !task.dueDate) return false;
+      if ((task.importance !== 'Low' && task.importance !== 'Min') || !task.dueDate) return false;
       const dueDate = new Date(task.dueDate);
       const daysOld = (now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24);
       return daysOld > 14;
@@ -465,7 +1057,10 @@ export class SuggestionEngine {
   /**
    * Sugere agendamento ótimo de tarefas
    */
-  getScheduleSuggestions(tasks: Task[], workingHours?: { start: number; end: number }): Suggestion[] {
+  getScheduleSuggestions(
+    tasks: Task[],
+    workingHours?: { start: number; end: number }
+  ): Suggestion[] {
     const suggestions: Suggestion[] = [];
     const now = new Date();
     const incompleteTasks = tasks.filter(t => !t.completed);
@@ -482,9 +1077,9 @@ export class SuggestionEngine {
 
     // Distribuição do dia
     if (tasksToday.length > 0) {
-      const highPriorityToday = tasksToday.filter(t => t.importance === 'High' || t.importance === 'Max').length;
-      const mediumPriorityToday = tasksToday.filter(t => t.importance === 'Med').length;
-      const lowPriorityToday = tasksToday.filter(t => t.importance === 'Low' || t.importance === 'Min').length;
+      const highPriorityToday = tasksToday.filter(
+        t => t.importance === 'High' || t.importance === 'Max'
+      ).length;
 
       const currentHour = now.getHours();
       const hoursRemaining = Math.max(0, defaultWorkingHours.end - currentHour);
@@ -497,7 +1092,11 @@ export class SuggestionEngine {
           description: `Você tem ${tasksToday.length} tarefas para hoje e ${hoursRemaining}h restantes. Foque nas ${highPriorityToday} de alta prioridade.`,
           priority: 'high',
           actionable: true,
-          metadata: { tasksCount: tasksToday.length, hoursRemaining, highPriority: highPriorityToday }
+          metadata: {
+            tasksCount: tasksToday.length,
+            hoursRemaining,
+            highPriority: highPriorityToday
+          }
         });
       }
 
@@ -553,13 +1152,16 @@ export class SuggestionEngine {
     }
 
     // Sugestão de time blocking
-    const highPriorityTasks = incompleteTasks.filter(t => t.importance === 'High' || t.importance === 'Max' && !t.isFocusOfDay);
+    const highPriorityTasks = incompleteTasks.filter(
+      t => (t.importance === 'High' || t.importance === 'Max') && !t.isFocusOfDay
+    );
     if (highPriorityTasks.length > 3) {
       suggestions.push({
         id: 'schedule-time-blocking',
         type: 'schedule',
         title: '🎯 Técnica: Time Blocking',
-        description: 'Reserve blocos específicos de tempo para cada tarefa de alta prioridade. Isso aumenta o foco e reduz distrações.',
+        description:
+          'Reserve blocos específicos de tempo para cada tarefa de alta prioridade. Isso aumenta o foco e reduz distrações.',
         priority: 'low',
         actionable: false,
         metadata: { technique: 'time-blocking' }
@@ -577,8 +1179,7 @@ export class SuggestionEngine {
       tasksByDay[day].push(task);
     });
 
-    const busiestDay = Object.entries(tasksByDay)
-      .sort((a, b) => b[1].length - a[1].length)[0];
+    const busiestDay = Object.entries(tasksByDay).sort((a, b) => b[1].length - a[1].length)[0];
 
     if (busiestDay && busiestDay[1].length > dailyWorkHours) {
       suggestions.push({
@@ -588,7 +1189,10 @@ export class SuggestionEngine {
         description: `${daysOfWeek[parseInt(busiestDay[0])]} tem ${busiestDay[1].length} tarefas. Redistribua para outros dias.`,
         priority: 'medium',
         actionable: true,
-        metadata: { day: daysOfWeek[parseInt(busiestDay[0])], count: busiestDay[1].length }
+        metadata: {
+          day: daysOfWeek[parseInt(busiestDay[0])],
+          count: busiestDay[1].length
+        }
       });
     }
 
@@ -605,9 +1209,9 @@ export class SuggestionEngine {
 
     // Análise de carga total
     const totalTasks = incompleteTasks.length;
-    const highPriorityCount = incompleteTasks.filter(t => t.importance === 'High' || t.importance === 'Max').length;
-    const mediumPriorityCount = incompleteTasks.filter(t => t.importance === 'Med').length;
-    const lowPriorityCount = incompleteTasks.filter(t => t.importance === 'Low' || t.importance === 'Min').length;
+    const highPriorityCount = incompleteTasks.filter(
+      t => t.importance === 'High' || t.importance === 'Max'
+    ).length;
 
     // Sobrecarga detectada
     if (totalTasks > 30) {
@@ -631,7 +1235,10 @@ export class SuggestionEngine {
         description: `${highPriorityCount}/${totalTasks} tarefas são de alta prioridade. Revisar prioridades ajuda a focar no essencial.`,
         priority: 'medium',
         actionable: true,
-        metadata: { highPriorityCount, percentage: Math.round((highPriorityCount / totalTasks) * 100) }
+        metadata: {
+          highPriorityCount,
+          percentage: Math.round((highPriorityCount / totalTasks) * 100)
+        }
       });
     }
 
@@ -641,7 +1248,8 @@ export class SuggestionEngine {
         id: 'workload-light',
         type: 'workload',
         title: '✨ Carga leve',
-        description: 'Você tem poucas tarefas ativas. Ótimo momento para planejar projetos futuros ou fazer uma revisão.',
+        description:
+          'Você tem poucas tarefas ativas. Ótimo momento para planejar projetos futuros ou fazer uma revisão.',
         priority: 'low',
         actionable: false,
         metadata: { totalTasks }
@@ -678,6 +1286,10 @@ export class SuggestionEngine {
         });
       }
     }
+
+    const lowPriorityCount = incompleteTasks.filter(
+      t => t.importance === 'Low' || t.importance === 'Min'
+    ).length;
 
     // Sugestão de batch processing
     if (lowPriorityCount > 10) {
@@ -721,7 +1333,63 @@ export class SuggestionEngine {
   }
 
   /**
-   * Obtém todas as sugestões disponíveis
+   * Obtém sugestões proativas avançadas com ranking
+   */
+  getProactiveSuggestions(
+    tasks: Task[],
+    userContext: UserContext,
+    completionHistory: CompletionHistory[] = [],
+    behaviorProfile?: UserBehaviorProfile
+  ): ProactiveSuggestion[] {
+    const profile = behaviorProfile || this.analyzeBehaviorProfile(tasks, completionHistory);
+
+    // Coleta todas as sugestões proativas
+    const allSuggestions: ProactiveSuggestion[] = [
+      ...this.getBreakReminders(userContext),
+      ...this.getTaskDecompositionSuggestions(tasks),
+      ...this.getDeadlineWarnings(tasks),
+      ...this.getWorkloadBalanceSuggestions(tasks, userContext),
+      ...this.getAchievementSuggestions(tasks, completionHistory)
+    ];
+
+    // Calcula scores para cada sugestão
+    const scoredSuggestions = allSuggestions.map(suggestion => {
+      const relatedTask = suggestion.action?.payload?.taskId
+        ? tasks.find(t => t.id === suggestion.action?.payload?.taskId)
+        : undefined;
+
+      const urgencyScore = this.calculateUrgencyScore(suggestion, relatedTask);
+      const relevanceScore = this.calculateRelevanceScore(suggestion, userContext, relatedTask);
+      const preferenceScore = this.calculatePreferenceScore(suggestion, profile);
+      const combinedScore = this.calculateCombinedScore(
+        urgencyScore,
+        relevanceScore,
+        preferenceScore
+      );
+
+      return {
+        ...suggestion,
+        urgencyScore,
+        relevanceScore,
+        preferenceScore,
+        combinedScore
+      };
+    });
+
+    // Filtra sugestões expiradas
+    const now = new Date();
+    const validSuggestions = scoredSuggestions.filter(
+      s => !s.expiresAt || s.expiresAt > now
+    );
+
+    // Ordena por score combinado e retorna top 5
+    return validSuggestions
+      .sort((a, b) => (b.combinedScore || 0) - (a.combinedScore || 0))
+      .slice(0, this.MAX_SUGGESTIONS);
+  }
+
+  /**
+   * Obtém todas as sugestões disponíveis (legado)
    */
   getAllSuggestions(
     tasks: Task[],
@@ -738,13 +1406,9 @@ export class SuggestionEngine {
     ];
 
     // Remove duplicatas e ordena por prioridade
-    const uniqueSuggestions = Array.from(
-      new Map(allSuggestions.map(s => [s.id, s])).values()
-    );
+    const uniqueSuggestions = Array.from(new Map(allSuggestions.map(s => [s.id, s])).values());
 
     const priorityOrder = { high: 0, medium: 1, low: 2 };
-    return uniqueSuggestions.sort((a, b) =>
-      priorityOrder[a.priority] - priorityOrder[b.priority]
-    );
+    return uniqueSuggestions.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
   }
 }

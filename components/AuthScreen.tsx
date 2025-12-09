@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { auth } from '../utils/firebase';
 import { GoogleAuthProvider, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 
-interface AuthScreenProps {}
+interface AuthScreenProps { }
 
 const AuthScreen: React.FC<AuthScreenProps> = () => {
   const { startNewSession } = useSession();
@@ -83,8 +83,8 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
         <div className="flex justify-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shadow-xl shadow-purple-500/30 animate-float">
             <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M50 0L100 25L50 50L0 25L50 0Z" fill="white"/>
-              <path d="M50 50L100 25L100 75L50 100L0 75L0 25L50 50Z" fill="rgba(255,255,255,0.6)"/>
+              <path d="M50 0L100 25L50 50L0 25L50 0Z" fill="white" />
+              <path d="M50 50L100 25L100 75L50 100L0 75L0 25L50 50Z" fill="rgba(255,255,255,0.6)" />
             </svg>
           </div>
         </div>
@@ -142,7 +142,6 @@ const AuthScreen: React.FC<AuthScreenProps> = () => {
                 onClick={isLogin ? handleEmailLogin : handleEmailSignup}
                 variant="primary"
                 className="w-full py-4"
-                glow
               >
                 {isLogin ? 'Entrar' : 'Criar conta'}
               </Button>

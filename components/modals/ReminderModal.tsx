@@ -42,12 +42,12 @@ const ReminderModal: React.FC<ReminderModalProps> = ({
 
     const reminderData: Reminder = {
       title: title.trim(),
-      description: description.trim() || undefined,
+      description: description.trim(),
       datetime: new Date(datetime).toISOString(),
       recurrence,
       notificationType,
-      linkedTaskId: selectedTaskId || undefined,
-      linkedProjectId: selectedProjectId || undefined,
+      linkedTaskId: selectedTaskId || '',
+      linkedProjectId: selectedProjectId || '',
       userId: auth.currentUser?.uid || '',
       status: 'pending',
       createdAt: reminder?.createdAt || new Date().toISOString(),
@@ -134,11 +134,10 @@ const ReminderModal: React.FC<ReminderModalProps> = ({
                 <button
                   key={type}
                   onClick={() => setNotificationType(type)}
-                  className={`flex-1 p-3 rounded-xl border transition-all ${
-                    notificationType === type
+                  className={`flex-1 p-3 rounded-xl border transition-all ${notificationType === type
                       ? 'bg-amber-500/20 border-amber-500 text-amber-400'
                       : 'bg-neutral-950/80 border-neutral-800 text-neutral-400 hover:border-neutral-700'
-                  }`}
+                    }`}
                 >
                   {type === 'push' ? 'Push' : type === 'email' ? 'Email' : 'Ambos'}
                 </button>

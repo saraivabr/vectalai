@@ -1,14 +1,15 @@
-import React from 'react';
-// import Sidebar from '../components/Sidebar'; // Removed as per user request
-import NotesTimeline from '../components/NotesTimeline';
+import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 
 const Home: React.FC = () => {
-  return (
-    <>
+  const router = useRouter();
 
-      <NotesTimeline />
-    </>
-  );
+  useEffect(() => {
+    // Redireciona para a página principal (Conversas/Agent)
+    router.replace('/agent');
+  }, [router]);
+
+  return null;
 };
 
 export default Home; 

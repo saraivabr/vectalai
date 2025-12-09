@@ -1,7 +1,7 @@
 // components/modals/DailyTaskPopup.tsx
 import React, { useState, useEffect } from 'react';
-import { Task, Project, getProjects, updateTask } from '../../utils/storage';
-import { X, CheckCircle, Edit, Clock, Bell, Users, MessageSquare, Calendar, Flag, ChevronRight } from 'lucide-react';
+import { Task, Project, getProjects, updateTask, editComment, deleteComment } from '../../utils/storage';
+import { X, CheckCircle, Edit, Clock, Bell, Users, MessageSquare, Calendar, Flag, ChevronRight, Trash2, Save } from 'lucide-react';
 
 interface DailyTaskPopupProps {
   task: Task;
@@ -24,6 +24,8 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
   const [comment, setComment] = useState('');
   const [subtasks, setSubtasks] = useState(task.checklist || []);
   const [isSavingComment, setIsSavingComment] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingCommentContent, setEditingCommentContent] = useState('');
 
   useEffect(() => {
     async function fetchProject() {
@@ -58,10 +60,43 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
       const updatedComments = [...(task.comments || []), newComment];
       await updateTask(task.id, { comments: updatedComments });
       setComment('');
+      // Refresh task to show new comment
+      window.location.reload();
     } catch (error) {
       console.error('Error saving comment:', error);
     } finally {
       setIsSavingComment(false);
+    }
+  };
+
+  const handleEditComment = (commentId: string, content: string) => {
+    setEditingCommentId(commentId);
+    setEditingCommentContent(content);
+  };
+
+  const handleSaveEditComment = async (commentId: string) => {
+    if (!editingCommentContent.trim()) return;
+
+    try {
+      await editComment(task.id, commentId, editingCommentContent.trim());
+      setEditingCommentId(null);
+      setEditingCommentContent('');
+      // Refresh task to show edited comment
+      window.location.reload();
+    } catch (error) {
+      console.error('Error editing comment:', error);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!confirm('Tem certeza que deseja excluir este comentário?')) return;
+
+    try {
+      await deleteComment(task.id, commentId);
+      // Refresh task to show updated comments
+      window.location.reload();
+    } catch (error) {
+      console.error('Error deleting comment:', error);
     }
   };
 
@@ -197,16 +232,88 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
           )}
 
           {/* Comment Section */}
-          <div className="space-y-2">
+          <div className="space-y-3">
             <h4 className="text-sm font-medium text-neutral-400 flex items-center gap-2">
               <MessageSquare size={14} />
-              Comentário rápido
+              Comentários {task.comments && task.comments.length > 0 && `(${task.comments.length})`}
             </h4>
+
+            {/* Existing Comments */}
+            {task.comments && task.comments.length > 0 && (
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-transparent">
+                {task.comments.map((cmt) => (
+                  <div
+                    key={cmt.id}
+                    className="p-3 rounded-lg bg-neutral-800/50 border border-neutral-700/50 group"
+                  >
+                    {editingCommentId === cmt.id ? (
+                      <div className="space-y-2">
+                        <textarea
+                          value={editingCommentContent}
+                          onChange={(e) => setEditingCommentContent(e.target.value)}
+                          className="w-full p-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 text-sm resize-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
+                          rows={2}
+                        />
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleSaveEditComment(cmt.id)}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-500 text-white text-xs font-medium hover:bg-purple-600 transition-all"
+                          >
+                            <Save size={12} />
+                            Salvar
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingCommentId(null);
+                              setEditingCommentContent('');
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-neutral-700 text-neutral-300 text-xs font-medium hover:bg-neutral-600 transition-all"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm text-neutral-200 flex-1">{cmt.content}</p>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              onClick={() => handleEditComment(cmt.id, cmt.content)}
+                              className="p-1.5 rounded-md text-neutral-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all"
+                              title="Editar comentário"
+                            >
+                              <Edit size={14} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteComment(cmt.id)}
+                              className="p-1.5 rounded-md text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                              title="Excluir comentário"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-xs text-neutral-500 mt-1">
+                          {new Date(cmt.createdAt).toLocaleDateString('pt-BR', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* New Comment Input */}
             <div className="space-y-2">
               <textarea
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                onBlur={saveComment}
                 placeholder="Adicione um comentário sobre o andamento..."
                 className="w-full p-3 rounded-xl bg-neutral-800/50 border border-neutral-700/50 text-neutral-200 placeholder-neutral-500 text-sm resize-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all outline-none"
                 rows={2}
@@ -217,7 +324,7 @@ const DailyTaskPopup: React.FC<DailyTaskPopupProps> = ({
                   disabled={isSavingComment}
                   className="px-4 py-2 rounded-lg bg-purple-500 text-white text-sm font-medium hover:bg-purple-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSavingComment ? 'Salvando...' : 'Salvar Comentário'}
+                  {isSavingComment ? 'Salvando...' : 'Adicionar Comentário'}
                 </button>
               )}
             </div>

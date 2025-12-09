@@ -1,18 +1,20 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { useSession } from '../contexts/SessionContext';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '../utils/firebase';
 import { getTasks, getProjects, getHabits, getUserContext, addTask, addIdea, addNote, Task, Habit } from '../utils/storage';
 import { useRefresh } from '../contexts/RefreshContext';
 import ReactMarkdown from 'react-markdown';
+import { triggerChatMessageWorkflow, triggerTaskCreatedWorkflow } from '../utils/workflowEngine';
+import { MODELS as AVAILABLE_MODELS } from '../utils/models';
 
-// Available models for selection
-const MODELS = [
-  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', icon: '⚡' },
-  { id: 'gpt-4o', name: 'GPT-4o', icon: '🧠' },
-  { id: 'sonnet', name: 'Claude Sonnet', icon: '🎭' },
-  { id: 'haiku', name: 'Claude Haiku', icon: '🌸' },
-];
+// Available models for selection mapped to AgentScreen format
+const MODELS = AVAILABLE_MODELS.map(model => ({
+  id: model.id,
+  name: model.displayName,
+  icon: model.name.includes('Haiku') ? '🌸' : model.name.includes('Sonnet') ? '🎭' : '👑'
+}));
 
 // Enhanced quick suggestions with categories
 const QUICK_SUGGESTIONS = [
@@ -49,6 +51,8 @@ interface ProactiveNotification {
 }
 
 const AgentScreen: React.FC = () => {
+  const router = useRouter();
+  const { chat: chatId } = router.query;
   const { sessionId } = useSession();
   const [user] = useAuthState(auth);
   const { triggerRefresh } = useRefresh();
@@ -81,6 +85,21 @@ const AgentScreen: React.FC = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Load chat conversation from sessionStorage when chatId changes
+  useEffect(() => {
+    if (chatId && typeof chatId === 'string') {
+      try {
+        const savedMessages = sessionStorage.getItem(`assistant_messages_${chatId}`);
+        if (savedMessages) {
+          const parsedMessages = JSON.parse(savedMessages);
+          setMessages(parsedMessages);
+        }
+      } catch (error) {
+        console.error('Error loading chat messages:', error);
+      }
+    }
+  }, [chatId]);
 
   // Fetch all data for context
   useEffect(() => {
@@ -189,8 +208,15 @@ const AgentScreen: React.FC = () => {
               })),
               isFocusOfDay: action.data.isFocusOfDay || false,
             };
-            await addTask(newTask);
+            const taskRef = await addTask(newTask, user?.uid);
             executed.push(`✅ Tarefa "${action.data.title}" criada`);
+
+            // Trigger workflow para task_created
+            if (user?.uid) {
+              triggerTaskCreatedWorkflow(user.uid, { ...newTask, id: taskRef.id }).catch(err =>
+                console.error('Erro ao executar workflow task_created:', err)
+              );
+            }
             break;
 
           case 'create_idea':
@@ -281,6 +307,13 @@ const AgentScreen: React.FC = () => {
       // Execute actions if any
       if (data.actions && data.actions.length > 0) {
         await executeActions(data.actions);
+      }
+
+      // Trigger workflows para chat_message_sent
+      if (user?.uid) {
+        triggerChatMessageWorkflow(user.uid, messageToSend).catch(err =>
+          console.error('Erro ao executar workflow:', err)
+        );
       }
 
     } catch (error) {

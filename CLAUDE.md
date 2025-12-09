@@ -18,7 +18,7 @@ npm run lint     # Run ESLint
 - **UI**: React 18, TailwindCSS
 - **Database**: Firebase Firestore
 - **Auth**: Firebase Authentication
-- **AI**: OpenAI (GPT-4o, GPT-4o-mini), Claude (via OpenRouter)
+- **AI**: Google Gemini (gemini-2.0-flash)
 - **Icons**: Lucide React
 
 ## Architecture
@@ -26,53 +26,55 @@ npm run lint     # Run ESLint
 ```
 pages/           # Next.js pages (route-based)
   api/           # API routes
-    chat.ts      # AI chat endpoint (OpenAI/OpenRouter)
-  _app.tsx       # App wrapper with layout
+    chat.ts      # AI chat endpoint (Gemini API)
+  _app.tsx       # App wrapper with ErrorBoundary and ToastProvider
 components/      # React components
-  AgentScreen.tsx # AI assistant chat interface
-  modals/        # Modal dialogs
-  UI/            # Reusable UI primitives
+  AgentScreen.tsx  # AI assistant chat interface
+  ChatScreen.tsx   # Main chat interface with agent commands
+  ErrorBoundary.tsx # Error boundary for component errors
+  modals/          # Modal dialogs
+  UI/              # Reusable UI primitives
+    Toast.tsx      # Toast notification system
 contexts/        # React context providers
 hooks/           # Custom React hooks
-  useTaskAssistant.ts # AI assistant hook
+  useTaskAssistant.ts # AI assistant hook (messages, suggestions, notifications, actions)
 utils/           # Helper functions and data layer
-  storage.ts     # Firestore CRUD operations
+  storage.ts     # Firestore CRUD operations with StorageError handling
+  ai.ts          # AI communication utilities (sendChatMessage, sendAgentMessage)
   firebase.ts    # Firebase config
-  ai/            # AI-powered features
-    actionExecutor.ts    # Execute AI-parsed actions
-    proactiveNotifier.ts # Proactive notifications system
-    responseGenerator.ts # AI response templates
-    suggestions.ts       # Task suggestion engine
-    systemPrompts.ts     # AI system prompts
-    taskAnalytics.ts     # Task analytics & insights
-    taskSearch.ts        # Intelligent task search
-  nlp/           # Natural language processing
-    contextManager.ts    # Conversation context tracking
-    intentParser.ts      # Intent detection & entity extraction
+  agentic.ts     # Agentic mode detection
+  taskManager.ts # Task management utilities
 styles/          # Global CSS
 ```
 
 ## Code Patterns
 
 ### Components
-- Functional components with React.FC typing
+- Functional components with React.FC typing (except ErrorBoundary which uses class component)
 - PascalCase for component files and names
-- Props interfaces defined inline (e.g., `interface SidebarProps`)
+- Props interfaces defined inline (e.g., `interface SidebarProps`, `interface ChatMessage`)
 - useState/useEffect for local state management
 - useRouter for navigation
+- sessionStorage for conversation persistence (`assistant_messages_${sessionId}`)
 
-### AI & NLP
-- Class-based utilities for AI features (ActionExecutor, ProactiveNotifier, TaskAnalytics, etc.)
-- TypeScript interfaces for all action types and results
-- Intent detection via regex patterns (Portuguese support)
-- Natural language date/time parsing
-- Entity extraction (tasks, dates, priorities, projects)
-- Conversation context tracking with reference resolution
+### Error Handling
+- **ErrorBoundary** component wraps app and page content to catch React errors
+- Try-catch blocks in async operations with error state management
+- **StorageError** class for all Firestore operations with operation tracking
+- Toast notifications for user-facing errors via useToast hook
+- Error banners in components (e.g., AgentScreen) with dismiss functionality
+- Fallback error UI with retry and reload options in development mode
+
+### Hooks
+- Custom hooks in `hooks/` directory for reusable React logic
+- Follow React hooks naming convention (use* prefix)
 
 ### Data Layer
 - All Firestore operations in `utils/storage.ts`
 - TypeScript interfaces for all data models (Task, Project, Note, Idea, Memory)
 - Async/await for all Firebase operations
+- Custom StorageError class with operation tracking and original error context
+- Error handling with createStorageError utility for consistent error messages
 
 ### Styling
 - TailwindCSS utility classes inline
@@ -80,57 +82,43 @@ styles/          # Global CSS
 - Custom scrollbar via tailwind-scrollbar plugin
 
 ### State Management
-- RefreshContext for triggering data refetches
-- SessionContext for session state
+- **RefreshContext** for triggering data refetches
+- **SessionContext** for session state
+- **ToastContext** for global notification management (via ToastProvider)
+  - useToast hook provides: showToast, showSuccess, showError, showWarning, showInfo
+  - Auto-dismiss after 4s (errors: 6s)
+  - Positioned bottom-right with stacked layout
 - sessionStorage for AI conversation history
 - localStorage for UI preferences (sidebar collapsed, chats)
 
 ## Key Data Models
 
 ### Storage (`utils/storage.ts`)
-- **Task**: id, title, completed, dueDate, importance, checklist, projectId, isFocusOfDay, comments
-- **Project**: id, name, description, context, color
-- **Note**: id, content, pinned, type ('note' | 'memory')
+- **Task**: id, title, completed, createdAt, dueDate, importance, description, checklist, projectId, recurring, recurringDetails
+- **Project**: id, name, description, createdAt, context, excludeUserContext, color
+- **Note**: id, content, createdAt
 - **Idea**: id, content, createdAt
-- **Reminder**: id, title, datetime, recurrence, notificationType
-- **Habit**: id, title, streak, completedDates, frequency
+- **StorageError**: message, operation, originalError (custom error class)
 
-### AI Actions (`utils/ai/actionExecutor.ts`)
-- **ActionData**: create_task, update_task, delete_task, toggle_complete, set_reminder, set_focus_of_day, add_comment, update_importance, set_due_date
-- **ActionResult**: success, message, data, error
-- **BulkActionResult**: totalActions, successCount, failureCount, results, summary
-
-### NLP (`utils/nlp/intentParser.ts`)
-- **Intent**: create_task, update_task, delete_task, list_tasks, set_reminder, mark_complete, set_priority, set_due_date, search_tasks, get_suggestions
-- **ExtractedEntities**: taskName, dueDate, priority, time, projectName, searchQuery, taskId, tags
+### AI Utilities (`utils/ai.ts`)
+- **ChatMessage**: role ('user' | 'assistant'), content
+- **sendChatMessage**: (message, mode, userData?) => Promise<string>
+- **sendAgentMessage**: (message, context, mode) => Promise<string>
 
 ## AI Features
 
 ### Chat Assistant (`pages/api/chat.ts`)
-- Multi-model support: GPT-4o, GPT-4o-mini, Claude Sonnet/Haiku/Opus
-- System prompts with full context (tasks, habits, user preferences)
-- JSON action parsing from AI responses
-- Environment variables: `OPENAI_API_KEY`, `OPENROUTER_API_KEY`
+- Google Gemini API integration (gemini-2.0-flash model)
+- Server-side API endpoint for chat mode only
+- Agent commands handled client-side in ChatScreen.tsx
+- Response validation with JSON parsing and error handling
+- Environment variable: `GEMINI_API_KEY`
 
-### Proactive Notifications (`utils/ai/proactiveNotifier.ts`)
-- Time-aware (6h-23h notification window)
-- Daily digest (7h-9h), end-of-day review (19h-21h)
-- Overdue task alerts, deadline warnings (24h, 2h)
-- Habit streak alerts, reminder notifications
-- Deduplication with 24h history
-
-### Task Analytics (`utils/ai/taskAnalytics.ts`)
-- Completion rate with trend analysis
-- Productivity score (completion rate 30%, on-time 30%, habits 20%, focus tasks 20%)
-- Task patterns (best days/hours, peak productivity)
-- Weekly reports with comparison
-- Overdue analysis and project progress tracking
-
-### Smart Search (`utils/ai/taskSearch.ts`)
-- Multi-strategy: date-based, priority, status, project, keyword, semantic
-- Fuzzy matching with scoring
-- Portuguese keyword support
-- Search suggestions based on query type
+### Chat Features
+- **Agent Commands** (client-side in ChatScreen.tsx): create/update/delete tasks, projects, notes, ideas
+- **Context injection**: User data (tasks, projects, notes, ideas) sent with chat messages for personalized responses
+- **Model selection**: UI supports multiple AI models (DeepSeek R1 active, others locked)
+- **Agentic mode detection**: `getAgenticMode()` from `utils/agentic.ts`
 
 ## UI Language
 

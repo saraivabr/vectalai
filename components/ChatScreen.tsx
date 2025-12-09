@@ -18,6 +18,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { MODELS } from '../utils/models';
 import ModelSelector from './ModelSelector';
+import { triggerChatMessageWorkflow, triggerTaskCreatedWorkflow, triggerTaskCompletedWorkflow } from '../utils/workflowEngine';
 
 interface ChatScreenProps { }
 
@@ -40,6 +41,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   const [hasShownProactiveMessage, setHasShownProactiveMessage] = useState(false);
   const [feedbackGiven, setFeedbackGiven] = useState<Record<string, 'up' | 'down'>>({});
   const [isListening, setIsListening] = useState(false);
+  const [attachedFiles, setAttachedFiles] = useState<Array<{ name: string; content: string; size: number }>>([]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -121,8 +123,16 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       const taskContent = command.substring('create task'.length).trim();
       if (taskContent) {
         const newTask: Task = { id: Date.now().toString(), title: taskContent, completed: false, createdAt: new Date().toISOString() };
-        await addTask(newTask);
+        const user = auth.currentUser;
+        const taskRef = await addTask(newTask, user?.uid);
         agentResponse = `Tarefa "${taskContent}" criada com sucesso.`;
+
+        // Trigger workflow para task_created
+        if (user?.uid) {
+          triggerTaskCreatedWorkflow(user.uid, { ...newTask, id: taskRef.id }).catch(err =>
+            console.error('Erro ao executar workflow task_created:', err)
+          );
+        }
       } else {
         agentResponse = 'Por favor, forneça o conteúdo da tarefa.';
       }
@@ -163,9 +173,20 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       const tasks = await getTasks();
       const taskIndex = tasks.findIndex((t: any) => t.title.toLowerCase().includes(searchString.toLowerCase()));
       if (taskIndex !== -1) {
-        const taskTitle = (tasks[taskIndex] as Task).title;
-        await updateTask(tasks[taskIndex].id, { completed: !(tasks[taskIndex] as Task).completed });
-        agentResponse = `Tarefa "${taskTitle}" marcada como ${!(tasks[taskIndex] as Task).completed ? 'concluída' : 'pendente'}.`;
+        const task = tasks[taskIndex] as Task;
+        const taskTitle = task.title;
+        const newCompletedStatus = !task.completed;
+        const user = auth.currentUser;
+
+        await updateTask(task.id, { completed: newCompletedStatus }, user?.uid);
+        agentResponse = `Tarefa "${taskTitle}" marcada como ${newCompletedStatus ? 'concluída' : 'pendente'}.`;
+
+        // Trigger workflow para task_completed se foi marcada como completa
+        if (newCompletedStatus && user?.uid) {
+          triggerTaskCompletedWorkflow(user.uid, { ...task, completed: true }).catch(err =>
+            console.error('Erro ao executar workflow task_completed:', err)
+          );
+        }
       } else {
         agentResponse = `Tarefa contendo "${searchString}" não encontrada.`;
       }
@@ -237,17 +258,27 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
   };
 
   const handleSendMessage = async () => {
-    if (inputMessage.trim() === '') return;
+    if (inputMessage.trim() === '' && attachedFiles.length === 0) return;
+
+    // Build message content with file attachments
+    let messageContent = inputMessage;
+    if (attachedFiles.length > 0) {
+      messageContent += '\n\n---ARQUIVOS ANEXADOS---\n';
+      attachedFiles.forEach(file => {
+        messageContent += `\n[Arquivo: ${file.name}]\n${file.content}\n`;
+      });
+    }
 
     const newUserMessage: ChatMessage = { role: 'user', content: inputMessage };
     setMessages((prevMessages) => [...prevMessages, newUserMessage]);
     setInputMessage('');
+    setAttachedFiles([]);
     setIsLoading(true);
 
     let assistantResponseContent: string;
 
     if (currentMode === 'agent') {
-      assistantResponseContent = await handleAgentCommand(inputMessage);
+      assistantResponseContent = await handleAgentCommand(messageContent);
     } else {
       try {
         const user = auth.currentUser;
@@ -261,7 +292,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
         const userData = { tasks, projects, notes, ideas, userContext };
         const currentModel = MODELS.find(m => m.name === selectedModel);
         const modelId = currentModel?.id || 'anthropic/claude-3.5-haiku';
-        const response = await sendChatMessage(inputMessage, "chat", userData, modelId);
+        const response = await sendChatMessage(messageContent, "chat", userData, modelId);
         assistantResponseContent = response;
       } catch (error) {
         console.error('Error sending message:', error);
@@ -272,6 +303,14 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     const newAssistantMessage: ChatMessage = { role: 'assistant', content: assistantResponseContent };
     setMessages((prevMessages) => [...prevMessages, newAssistantMessage]);
     setIsLoading(false);
+
+    // Trigger workflows para chat_message_sent
+    const user = auth.currentUser;
+    if (user?.uid) {
+      triggerChatMessageWorkflow(user.uid, messageContent).catch(err =>
+        console.error('Erro ao executar workflow:', err)
+      );
+    }
   };
 
   const toggleMode = () => {
@@ -313,13 +352,55 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
     recognition.start();
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files && files.length > 0) {
-      // Handle file upload here
-      console.log('Files selected:', files);
-      // TODO: Implement file upload logic
+    if (!files || files.length === 0) return;
+
+    const MAX_FILE_SIZE = 100 * 1024; // 100KB
+    const ALLOWED_EXTENSIONS = ['.txt', '.md', '.json', '.csv'];
+    const newFiles: Array<{ name: string; content: string; size: number }> = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+
+      // Check file extension
+      const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+      if (!ALLOWED_EXTENSIONS.includes(extension)) {
+        alert(`Arquivo ${file.name} não suportado. Use: ${ALLOWED_EXTENSIONS.join(', ')}`);
+        continue;
+      }
+
+      // Check file size
+      if (file.size > MAX_FILE_SIZE) {
+        alert(`Arquivo ${file.name} muito grande. Limite: 100KB`);
+        continue;
+      }
+
+      try {
+        const content = await file.text();
+        newFiles.push({
+          name: file.name,
+          content: content,
+          size: file.size
+        });
+      } catch (error) {
+        console.error('Error reading file:', error);
+        alert(`Erro ao ler arquivo ${file.name}`);
+      }
     }
+
+    if (newFiles.length > 0) {
+      setAttachedFiles(prev => [...prev, ...newFiles]);
+    }
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const removeAttachedFile = (index: number) => {
+    setAttachedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   useEffect(() => {
@@ -511,6 +592,32 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
       {/* Input Area */}
       <div className="p-4 bg-[#1A1A1A] border-t border-[#333333]">
         <div className="w-full">
+          {/* Attached Files Display */}
+          {attachedFiles.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {attachedFiles.map((file, index) => (
+                <div
+                  key={index}
+                  className="flex items-center space-x-2 bg-purple-600/20 border border-purple-500/30 rounded-lg px-3 py-1.5"
+                >
+                  <svg className="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span className="text-sm text-purple-300">{file.name}</span>
+                  <span className="text-xs text-purple-400/70">({Math.round(file.size / 1024)}KB)</span>
+                  <button
+                    onClick={() => removeAttachedFile(index)}
+                    className="ml-1 text-purple-400 hover:text-purple-300"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="flex items-center space-x-2">
             {/* Plus Button */}
             <button
@@ -528,6 +635,7 @@ const ChatScreen: React.FC<ChatScreenProps> = () => {
               className="hidden"
               onChange={handleFileUpload}
               multiple
+              accept=".txt,.md,.json,.csv"
             />
 
             {/* Input */}

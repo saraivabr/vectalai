@@ -16,6 +16,7 @@ import {
   UserContext,
 } from '../utils/storage';
 import { sendAgentMessage } from '../utils/ai';
+import { auth } from '../utils/firebase';
 
 export interface AssistantMessage {
   id: string;
@@ -128,10 +129,16 @@ export const useTaskAssistant = (): UseTaskAssistantReturn => {
   // Fetch tasks, projects, and user context on mount
   const fetchData = useCallback(async () => {
     try {
+      const userId = auth.currentUser?.uid;
+      if (!userId) {
+        console.warn('No authenticated user found');
+        return;
+      }
+
       const [fetchedTasks, fetchedProjects, fetchedContext] = await Promise.all([
         getTasks() as Promise<Task[]>,
         getProjects() as Promise<Project[]>,
-        getUserContext('default_user'), // Replace with actual user ID
+        getUserContext(userId),
       ]);
 
       setTasks(fetchedTasks);

@@ -1,7 +1,6 @@
 import React from 'react';
 import type { AppProps } from 'next/app';
 import '../styles/globals.css';
-import '../styles/components.css';
 import Sidebar from '../components/Sidebar';
 import RightSidebar from '../components/RightSidebar';
 import ChatScreen from '../components/ChatScreen';
@@ -10,16 +9,21 @@ import StreakBadge from '../components/StreakBadge';
 import DailyTaskPopup from '../components/modals/DailyTaskPopup';
 import { RefreshProvider } from '../contexts/RefreshContext';
 import { SessionProvider } from '../contexts/SessionContext';
+import { ToastProvider } from '../components/UI/Toast';
+import ErrorBoundary from '../components/ErrorBoundary';
 import { updateStreak, getStreak, getFocusOfDayTask, updateTask, Task } from '../utils/storage';
+import { getReminderChecker } from '../utils/reminderChecker';
 // import AuthScreen from '../components/AuthScreen'; // Disabled auth
 // import { SessionProvider, useSession } from 'next-auth/react'; // Disabled auth
 
-// Simplified App component without the strictly controlled view state
+// App component with ErrorBoundary and ToastProvider for error handling and notifications
 export default function App(props: AppProps) {
   return (
-    // <SessionProvider session={props.pageProps.session}> // Disabled auth
-    <AppContent {...props} />
-    // </SessionProvider> // Disabled auth
+    <ErrorBoundary>
+      <ToastProvider>
+        <AppContent {...props} />
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 
@@ -29,6 +33,7 @@ function AppContent({ Component, pageProps, router }: AppProps) {
   const [streak, setStreak] = React.useState(0);
   const [focusTask, setFocusTask] = React.useState<Task | null>(null);
   const [showFocusPopup, setShowFocusPopup] = React.useState(false);
+  const [reminderCheckerInitialized, setReminderCheckerInitialized] = React.useState(false);
 
   React.useEffect(() => {
     import('../utils/firebase').then(({ auth }) => {
@@ -61,6 +66,40 @@ function AppContent({ Component, pageProps, router }: AppProps) {
       return () => unsubscribe();
     });
   }, []);
+
+  // Initialize Reminder Checker when user is authenticated
+  React.useEffect(() => {
+    if (isAuthenticated && !loading && !reminderCheckerInitialized) {
+      const initializeReminderChecker = async () => {
+        try {
+          const checker = getReminderChecker();
+
+          // Solicitar permissão de notificação na primeira vez
+          const permissionGranted = await checker.requestNotificationPermission();
+
+          if (permissionGranted) {
+            // Iniciar verificação periódica
+            checker.start();
+            console.log('Sistema de lembretes inicializado com sucesso');
+          } else {
+            console.warn('Permissão de notificação negada. Lembretes não funcionarão.');
+          }
+
+          setReminderCheckerInitialized(true);
+        } catch (error) {
+          console.error('Erro ao inicializar sistema de lembretes:', error);
+        }
+      };
+
+      initializeReminderChecker();
+
+      // Cleanup: parar o checker quando o componente for desmontado
+      return () => {
+        const checker = getReminderChecker();
+        checker.stop();
+      };
+    }
+  }, [isAuthenticated, loading, reminderCheckerInitialized]);
 
   const handleCompleteTask = async () => {
     if (focusTask) {
@@ -116,7 +155,9 @@ function AppContent({ Component, pageProps, router }: AppProps) {
 
             {/* Content */}
             <div className="flex-1 overflow-auto">
-              <Component {...pageProps} />
+              <ErrorBoundary>
+                <Component {...pageProps} />
+              </ErrorBoundary>
             </div>
           </div>
 
